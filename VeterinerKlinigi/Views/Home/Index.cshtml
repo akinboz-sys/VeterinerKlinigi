@@ -1,0 +1,74 @@
+﻿@model AnaSayfaViewModel
+@{
+    ViewData["Title"] = "Ana Sayfa";
+}
+
+<div class="p-4 p-md-5 mb-4 bg-light rounded-3 border">
+    <h1 class="display-6 fw-semibold">@(Model.Klinik?.Ad ?? "Veteriner Kliniği")</h1>
+    <p class="lead mb-1">Evcil dostlarınız için online randevu ve aşı takibi.</p>
+    @if (Model.Klinik is not null)
+    {
+        <p class="text-muted mb-0">
+            Çalışma saatleri: @Model.Klinik.AcilisSaati.ToString("HH:mm") – @Model.Klinik.KapanisSaati.ToString("HH:mm")
+            @if (!string.IsNullOrEmpty(Model.Klinik.Telefon))
+            {
+                <span> · Tel: @Model.Klinik.Telefon</span>
+            }
+            @if (!string.IsNullOrEmpty(Model.Klinik.Adres))
+            {
+                <span> · @Model.Klinik.Adres</span>
+            }
+        </p>
+    }
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <h2 class="h4 mb-3">Hizmetlerimiz</h2>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Hizmet</th>
+                        <th class="text-end">Süre</th>
+                        <th class="text-end">Ücret</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var hizmet in Model.Hizmetler)
+                    {
+                        <tr>
+                            <td>
+                                @hizmet.Ad
+                                @if (!string.IsNullOrEmpty(hizmet.Aciklama))
+                                {
+                                    <div class="small text-muted">@hizmet.Aciklama</div>
+                                }
+                            </td>
+                            <td class="text-end">@hizmet.SureDakika dk</td>
+                            <td class="text-end">@hizmet.Ucret.ToString("C")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <h2 class="h4 mb-3">Hekimlerimiz</h2>
+        <div class="list-group">
+            @foreach (var vet in Model.Veterinerler)
+            {
+                <div class="list-group-item">
+                    <div class="fw-semibold">@vet.Unvan @vet.Kullanici?.AdSoyad</div>
+                    <div class="small">
+                        @foreach (var uzmanlik in vet.Uzmanliklar.OrderBy(u => u.Ad))
+                        {
+                            <span class="badge rounded-pill text-bg-success me-1">@uzmanlik.Ad</span>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>

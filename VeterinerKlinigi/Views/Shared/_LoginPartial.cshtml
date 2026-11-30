@@ -1,0 +1,30 @@
+﻿@using Microsoft.AspNetCore.Identity
+@inject SignInManager<ApplicationUser> GirisYoneticisi
+
+<ul class="navbar-nav align-items-sm-center">
+@if (GirisYoneticisi.IsSignedIn(User))
+{
+    var rol = User.IsInRole(Roller.Admin) ? "Admin"
+            : User.IsInRole(Roller.Veteriner) ? "Veteriner"
+            : "Üye";
+    <li class="nav-item">
+        <span class="navbar-text me-2">
+            @User.Identity?.Name <span class="badge text-bg-secondary">@rol</span>
+        </span>
+    </li>
+    <li class="nav-item">
+        <form asp-controller="Hesap" asp-action="Cikis" method="post" class="d-inline">
+            <button type="submit" class="btn btn-sm btn-outline-light">Çıkış</button>
+        </form>
+    </li>
+}
+else
+{
+    <li class="nav-item">
+        <a class="nav-link" asp-controller="Hesap" asp-action="Kayit">Üye Ol</a>
+    </li>
+    <li class="nav-item">
+        <a class="btn btn-sm btn-light ms-sm-2" asp-controller="Hesap" asp-action="Giris">Giriş Yap</a>
+    </li>
+}
+</ul>

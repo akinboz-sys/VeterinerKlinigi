@@ -31,6 +31,26 @@ Planlanan başlıca özellikler:
 - ModelContextProtocol.AspNetCore (MCP C# SDK)
 - Bootstrap 5, HTML5, CSS3, JavaScript, jQuery
 
+## Çalıştırma
+
+Gereksinim: [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+
+```bash
+cd VeterinerKlinigi
+dotnet run
+```
+
+Uygulama ilk açılışta SQLite veritabanını (`veteriner.db`) oluşturur, rolleri ve örnek verileri ekler.
+
+### Deneme Hesapları
+
+| Rol | E-posta | Şifre |
+|-----|---------|-------|
+| Admin | b191210030@sakarya.edu.tr | sau |
+| Veteriner | elif.yilmaz@vetklinik.com | sau |
+| Veteriner | can.kaya@vetklinik.com | sau |
+| Üye | ayse.demir@ornek.com | sau |
+
 ## Rapor
 
 _Proje geliştikçe bu bölüme veritabanı modeli (ER diyagramı), ekran görüntüleri, REST API uçları ve
