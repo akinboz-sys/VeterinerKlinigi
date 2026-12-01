@@ -16,10 +16,12 @@ public class Hizmet
     [Display(Name = "Açıklama")]
     public string? Aciklama { get; set; }
 
+    [Required(ErrorMessage = "{0} zorunludur.")]
     [Range(5, 480, ErrorMessage = "{0} {1} ile {2} dakika arasında olmalıdır.")]
     [Display(Name = "Süre (dk)")]
     public int SureDakika { get; set; }
 
+    [Required(ErrorMessage = "{0} zorunludur.")]
     [Range(0, 1_000_000, ErrorMessage = "{0} {1} ile {2} arasında olmalıdır.")]
     [DataType(DataType.Currency)]
     [Display(Name = "Ücret")]

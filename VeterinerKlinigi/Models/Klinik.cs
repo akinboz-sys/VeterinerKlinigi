@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace VeterinerKlinigi.Models;
 
 /// <summary>Klinik bilgileri. Uygulama tek bir klinik üzerinde çalışır (tabloda tek kayıt bulunur).</summary>
-public class Klinik
+public class Klinik : IValidatableObject
 {
     public int Id { get; set; }
 
@@ -19,9 +19,18 @@ public class Klinik
     [StringLength(20)]
     public string? Telefon { get; set; }
 
+    [Required(ErrorMessage = "{0} zorunludur.")]
     [Display(Name = "Açılış Saati")]
     public TimeOnly AcilisSaati { get; set; } = new(9, 0);
 
+    [Required(ErrorMessage = "{0} zorunludur.")]
     [Display(Name = "Kapanış Saati")]
     public TimeOnly KapanisSaati { get; set; } = new(18, 0);
+
+    /// <summary>Sunucu tarafı doğrulama: kapanış saati açılış saatinden sonra olmalı.</summary>
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (KapanisSaati <= AcilisSaati)
+            yield return new ValidationResult("Kapanış saati açılış saatinden sonra olmalıdır.", [nameof(KapanisSaati)]);
+    }
 }

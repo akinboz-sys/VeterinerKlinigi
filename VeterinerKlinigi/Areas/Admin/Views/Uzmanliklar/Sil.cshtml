@@ -1,0 +1,27 @@
+@model Uzmanlik
+@{
+    ViewData["Title"] = "Uzmanlık Alanı Sil";
+}
+
+<h1 class="h3 mb-3">Admin Paneli</h1>
+<partial name="_AdminMenu" />
+
+<div class="row">
+    <div class="col-lg-6">
+        <h2 class="h5 mb-3">Uzmanlık Alanı Sil: @Model.Ad</h2>
+
+        @if (Model.Veterinerler.Count > 0)
+        {
+            <div class="alert alert-warning">
+                Bu alan şu hekimlerden de kaldırılacak:
+                <strong>@string.Join(", ", Model.Veterinerler.Select(v => v.Kullanici?.AdSoyad))</strong>
+            </div>
+        }
+
+        <div class="alert alert-danger">Bu uzmanlık alanını silmek istediğinize emin misiniz? Bu işlem geri alınamaz.</div>
+        <form asp-action="Sil" asp-route-id="@Model.Id" method="post">
+            <button type="submit" class="btn btn-danger">Evet, Sil</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+        </form>
+    </div>
+</div>

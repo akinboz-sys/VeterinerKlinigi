@@ -1,0 +1,67 @@
+@model List<Hizmet>
+@{
+    ViewData["Title"] = "Hizmetler";
+}
+
+<h1 class="h3 mb-3">Admin Paneli</h1>
+<partial name="_AdminMenu" />
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h5 mb-0">Hizmetler <span class="badge text-bg-secondary">@Model.Count</span></h2>
+    <a asp-action="Ekle" class="btn btn-success">+ Yeni Hizmet</a>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>Hizmet</th>
+                <th class="text-end">Süre</th>
+                <th class="text-end">Ücret</th>
+                <th>Veren Hekimler</th>
+                <th>Durum</th>
+                <th class="text-end">İşlemler</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var hizmet in Model)
+            {
+                <tr class="@(hizmet.Aktif ? "" : "text-muted")">
+                    <td>
+                        <div class="fw-semibold">@hizmet.Ad</div>
+                        @if (!string.IsNullOrEmpty(hizmet.Aciklama))
+                        {
+                            <div class="small text-muted">@hizmet.Aciklama</div>
+                        }
+                    </td>
+                    <td class="text-end">@hizmet.SureDakika dk</td>
+                    <td class="text-end">@hizmet.Ucret.ToString("C")</td>
+                    <td class="small">
+                        @if (hizmet.Veterinerler.Count == 0)
+                        {
+                            <span class="text-muted">—</span>
+                        }
+                        else
+                        {
+                            @string.Join(", ", hizmet.Veterinerler.Select(v => v.Kullanici?.AdSoyad))
+                        }
+                    </td>
+                    <td>
+                        @if (hizmet.Aktif)
+                        {
+                            <span class="badge text-bg-success">Aktif</span>
+                        }
+                        else
+                        {
+                            <span class="badge text-bg-secondary">Pasif</span>
+                        }
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a asp-action="Duzenle" asp-route-id="@hizmet.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                        <a asp-action="Sil" asp-route-id="@hizmet.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
