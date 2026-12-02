@@ -1,0 +1,63 @@
+@model List<Veteriner>
+@{
+    ViewData["Title"] = "Veteriner Hekimler";
+}
+
+<h1 class="h3 mb-3">Admin Paneli</h1>
+<partial name="_AdminMenu" />
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h5 mb-0">Veteriner Hekimler <span class="badge text-bg-secondary">@Model.Count</span></h2>
+    <a asp-action="Ekle" class="btn btn-success">+ Yeni Hekim</a>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>Hekim</th>
+                <th>Uzmanlık Alanları</th>
+                <th>Verdiği Hizmetler</th>
+                <th>Çalışma Günleri</th>
+                <th class="text-end">İşlemler</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var vet in Model)
+            {
+                var gunler = vet.MusaitlikSaatleri
+                    .Select(m => m.Gun).Distinct()
+                    .OrderBy(g => g.HaftaSirasi())
+                    .Select(g => g.TurkceAd()[..3]);
+                <tr>
+                    <td>
+                        <div class="fw-semibold">@vet.Unvan @vet.Kullanici?.AdSoyad</div>
+                        <div class="small text-muted">@vet.Kullanici?.Email</div>
+                    </td>
+                    <td>
+                        @foreach (var uzmanlik in vet.Uzmanliklar.OrderBy(u => u.Ad))
+                        {
+                            <span class="badge rounded-pill text-bg-success me-1">@uzmanlik.Ad</span>
+                        }
+                    </td>
+                    <td class="small">@string.Join(", ", vet.Hizmetler.OrderBy(h => h.Ad).Select(h => h.Ad))</td>
+                    <td class="small">
+                        @if (vet.MusaitlikSaatleri.Count == 0)
+                        {
+                            <span class="badge text-bg-warning">Tanımlanmamış</span>
+                        }
+                        else
+                        {
+                            @string.Join(", ", gunler)
+                        }
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a asp-action="Musaitlik" asp-route-id="@vet.Id" class="btn btn-sm btn-outline-success">Saatler</a>
+                        <a asp-action="Duzenle" asp-route-id="@vet.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                        <a asp-action="Sil" asp-route-id="@vet.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

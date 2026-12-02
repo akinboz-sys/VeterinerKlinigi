@@ -1,0 +1,85 @@
+@model VeterinerFormViewModel
+@{
+    var yeniKayit = Model.Id == 0;
+}
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+<div class="row">
+    <div class="col-sm-4 mb-3">
+        <label asp-for="Unvan" class="form-label"></label>
+        <input asp-for="Unvan" class="form-control" placeholder="Vet. Hekim" />
+        <span asp-validation-for="Unvan" class="text-danger small"></span>
+    </div>
+    <div class="col-sm-8 mb-3">
+        <label asp-for="AdSoyad" class="form-label"></label>
+        <input asp-for="AdSoyad" class="form-control" />
+        <span asp-validation-for="AdSoyad" class="text-danger small"></span>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-sm-7 mb-3">
+        <label asp-for="Email" class="form-label"></label>
+        <input asp-for="Email" class="form-control" autocomplete="off" />
+        <span asp-validation-for="Email" class="text-danger small"></span>
+    </div>
+    <div class="col-sm-5 mb-3">
+        <label asp-for="Telefon" class="form-label"></label>
+        <input asp-for="Telefon" class="form-control" />
+        <span asp-validation-for="Telefon" class="text-danger small"></span>
+    </div>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Sifre" class="form-label"></label>
+    <input asp-for="Sifre" class="form-control" autocomplete="new-password" />
+    <div class="form-text">
+        @(yeniKayit ? "Hekim bu e-posta ve şifreyle giriş yapacak." : "Değiştirmek istemiyorsanız boş bırakın.")
+    </div>
+    <span asp-validation-for="Sifre" class="text-danger small"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Biyografi" class="form-label"></label>
+    <textarea asp-for="Biyografi" class="form-control" rows="2"></textarea>
+    <span asp-validation-for="Biyografi" class="text-danger small"></span>
+</div>
+
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label class="form-label fw-semibold">Uzmanlık Alanları</label>
+        <div class="border rounded p-2">
+            @foreach (var uzmanlik in Model.TumUzmanliklar)
+            {
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="SeciliUzmanlikIdleri"
+                           id="uzmanlik-@uzmanlik.Id" value="@uzmanlik.Id"
+                           checked="@Model.SeciliUzmanlikIdleri.Contains(uzmanlik.Id)" />
+                    <label class="form-check-label" for="uzmanlik-@uzmanlik.Id">@uzmanlik.Ad</label>
+                </div>
+            }
+        </div>
+    </div>
+    <div class="col-md-6 mb-3">
+        <label class="form-label fw-semibold">Verebildiği Hizmetler</label>
+        <div class="border rounded p-2">
+            @foreach (var hizmet in Model.TumHizmetler)
+            {
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="SeciliHizmetIdleri"
+                           id="hizmet-@hizmet.Id" value="@hizmet.Id"
+                           checked="@Model.SeciliHizmetIdleri.Contains(hizmet.Id)" />
+                    <label class="form-check-label" for="hizmet-@hizmet.Id">
+                        @hizmet.Ad <span class="text-muted small">(@hizmet.SureDakika dk)</span>
+                        @if (!hizmet.Aktif)
+                        {
+                            <span class="badge text-bg-secondary">Pasif</span>
+                        }
+                    </label>
+                </div>
+            }
+        </div>
+        <div class="form-text">Hayvan sahipleri hekimi yalnızca seçili hizmetler için seçebilir.</div>
+    </div>
+</div>
