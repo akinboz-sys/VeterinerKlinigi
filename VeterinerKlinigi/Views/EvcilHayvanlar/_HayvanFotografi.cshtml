@@ -1,0 +1,12 @@
+@model EvcilHayvan
+
+@if (!string.IsNullOrEmpty(Model.FotografYolu))
+{
+    <img src="@Model.FotografYolu" alt="@Model.Ad" class="card-img-top hayvan-fotografi" />
+}
+else
+{
+    <div class="card-img-top hayvan-fotografi hayvan-fotografi-bos" aria-hidden="true">
+        @Model.Ad[..1].ToUpper()
+    </div>
+}

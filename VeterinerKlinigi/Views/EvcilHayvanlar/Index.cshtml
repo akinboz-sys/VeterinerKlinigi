@@ -1,0 +1,52 @@
+@model List<EvcilHayvan>
+@{
+    ViewData["Title"] = "Evcil Hayvanlarım";
+    var bugun = DateOnly.FromDateTime(DateTime.Today);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">Evcil Hayvanlarım</h1>
+    <a asp-action="Ekle" class="btn btn-success">+ Evcil Hayvan Ekle</a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="text-center text-muted py-5 border rounded">
+        <p class="lead mb-2">Henüz kayıtlı evcil hayvanınız yok.</p>
+        <a asp-action="Ekle" class="btn btn-outline-success">İlk dostunuzu ekleyin</a>
+    </div>
+}
+
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
+    @foreach (var hayvan in Model)
+    {
+        var takvim = VeterinerKlinigi.Services.EvcilHayvanServisi.AsiTakvimiOlustur(hayvan, bugun);
+        var siradaki = takvim.Yaklasan.FirstOrDefault();
+        <div class="col">
+            <div class="card h-100 shadow-sm">
+                <partial name="_HayvanFotografi" model="hayvan" />
+                <div class="card-body">
+                    <h2 class="h5 card-title mb-1">@hayvan.Ad</h2>
+                    <p class="text-muted small mb-2">
+                        @Html.DisplayFor(_ => hayvan.Tur)@(string.IsNullOrEmpty(hayvan.Irk) ? "" : $" · {hayvan.Irk}")
+                        · @hayvan.YasMetni · @hayvan.Kilo.ToString("0.##") kg
+                    </p>
+                    @if (takvim.Geciken.Count > 0)
+                    {
+                        <span class="badge text-bg-danger">Geciken aşı: @takvim.Geciken.Count</span>
+                    }
+                    @if (siradaki is not null)
+                    {
+                        <span class="badge text-bg-warning">
+                            Sıradaki aşı: @siradaki.AsiAdi (@siradaki.SonrakiDozTarihi!.Value.ToString("d MMMM yyyy"))
+                        </span>
+                    }
+                </div>
+                <div class="card-footer bg-transparent border-0 pb-3">
+                    <a asp-action="Detay" asp-route-id="@hayvan.Id" class="btn btn-sm btn-primary">Detay ve Aşılar</a>
+                    <a asp-action="Duzenle" asp-route-id="@hayvan.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
+                </div>
+            </div>
+        </div>
+    }
+</div>

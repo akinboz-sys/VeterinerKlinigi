@@ -489,3 +489,6 @@ appsettings.Development.json
 *.db-shm
 *.db-wal
 
+
+# Kullanıcıların yüklediği evcil hayvan fotoğrafları
+VeterinerKlinigi/wwwroot/uploads/

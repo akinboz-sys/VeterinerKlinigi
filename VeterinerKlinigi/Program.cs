@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinigi.Data;
 using VeterinerKlinigi.Models;
+using VeterinerKlinigi.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -30,6 +31,10 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddErrorDescriber<TurkceIdentityHatalari>()
     .AddDefaultTokenProviders();
+
+// İş kuralları servis katmanında (MVC, REST API ve MCP aynı servisleri kullanır).
+builder.Services.AddScoped<EvcilHayvanServisi>();
+builder.Services.AddScoped<FotografServisi>();
 
 builder.Services.ConfigureApplicationCookie(options =>
 {

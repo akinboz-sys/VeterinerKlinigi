@@ -1,0 +1,108 @@
+@model EvcilHayvanDetayViewModel
+@{
+    var hayvan = Model.Hayvan;
+    var takvim = Model.AsiTakvimi;
+    ViewData["Title"] = hayvan.Ad;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Index">Evcil Hayvanlarım</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@hayvan.Ad</li>
+    </ol>
+</nav>
+
+<div class="row g-4">
+    <div class="col-md-4">
+        <div class="card shadow-sm">
+            <partial name="_HayvanFotografi" model="hayvan" />
+            <div class="card-body">
+                <h1 class="h4 mb-3">@hayvan.Ad</h1>
+                <dl class="row small mb-0">
+                    <dt class="col-5">Türü</dt>
+                    <dd class="col-7">@Html.DisplayFor(_ => hayvan.Tur)</dd>
+                    <dt class="col-5">Irkı</dt>
+                    <dd class="col-7">@(hayvan.Irk ?? "—")</dd>
+                    <dt class="col-5">Doğum Tarihi</dt>
+                    <dd class="col-7">@hayvan.DogumTarihi.ToString("d MMMM yyyy") <span class="text-muted">(@hayvan.YasMetni)</span></dd>
+                    <dt class="col-5">Kilo</dt>
+                    <dd class="col-7">@hayvan.Kilo.ToString("0.##") kg</dd>
+                </dl>
+            </div>
+            <div class="card-footer bg-transparent">
+                <a asp-action="Duzenle" asp-route-id="@hayvan.Id" class="btn btn-sm btn-outline-primary">Bilgileri Düzenle</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        @if (takvim.Geciken.Count > 0)
+        {
+            <div class="alert alert-danger">
+                <strong>Geciken aşılar:</strong>
+                @string.Join(", ", takvim.Geciken.Select(a => $"{a.AsiAdi} ({a.SonrakiDozTarihi!.Value:d MMMM yyyy})"))
+            </div>
+        }
+
+        <h2 class="h5">Yaklaşan Aşılar</h2>
+        @if (takvim.Yaklasan.Count == 0)
+        {
+            <p class="text-muted">Planlanmış bir sonraki doz yok.</p>
+        }
+        else
+        {
+            <ul class="list-group mb-4">
+                @foreach (var asi in takvim.Yaklasan)
+                {
+                    var kalanGun = asi.SonrakiDozTarihi!.Value.DayNumber - DateOnly.FromDateTime(DateTime.Today).DayNumber;
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span><strong>@asi.AsiAdi</strong> – @asi.SonrakiDozTarihi.Value.ToString("d MMMM yyyy dddd")</span>
+                        <span class="badge @(kalanGun <= 14 ? "text-bg-warning" : "text-bg-light")">
+                            @(kalanGun == 0 ? "Bugün" : $"{kalanGun} gün kaldı")
+                        </span>
+                    </li>
+                }
+            </ul>
+        }
+
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="h5 mb-0">Aşı Geçmişi</h2>
+            <a asp-controller="AsiKayitlari" asp-action="Ekle" asp-route-hayvanId="@hayvan.Id" class="btn btn-sm btn-success">+ Aşı Kaydı Ekle</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Aşı</th>
+                        <th>Yapıldığı Tarih</th>
+                        <th>Sonraki Doz</th>
+                        <th>Not</th>
+                        <th class="text-end"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (takvim.Gecmis.Count == 0)
+                    {
+                        <tr><td colspan="5" class="text-muted">Henüz aşı kaydı yok.</td></tr>
+                    }
+                    @foreach (var asi in takvim.Gecmis)
+                    {
+                        <tr>
+                            <td>@asi.AsiAdi</td>
+                            <td>@asi.YapildigiTarih.ToString("dd.MM.yyyy")</td>
+                            <td>@(asi.SonrakiDozTarihi?.ToString("dd.MM.yyyy") ?? "—")</td>
+                            <td class="small text-muted">@asi.Notlar</td>
+                            <td class="text-end text-nowrap">
+                                <a asp-controller="AsiKayitlari" asp-action="Duzenle" asp-route-id="@asi.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                                <form asp-controller="AsiKayitlari" asp-action="Sil" asp-route-id="@asi.Id" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"
+                                            onclick="return confirm('Bu aşı kaydı silinsin mi?');">Sil</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

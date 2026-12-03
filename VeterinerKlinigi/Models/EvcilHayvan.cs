@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace VeterinerKlinigi.Models;
 
@@ -37,4 +38,17 @@ public class EvcilHayvan
     public ICollection<AsiKaydi> AsiKayitlari { get; set; } = [];
 
     public ICollection<Randevu> Randevular { get; set; } = [];
+
+    /// <summary>Ör. "3 yaşında" veya "5 aylık". Veritabanında tutulmaz.</summary>
+    [NotMapped]
+    public string YasMetni
+    {
+        get
+        {
+            var bugun = DateOnly.FromDateTime(DateTime.Today);
+            var ay = (bugun.Year - DogumTarihi.Year) * 12 + bugun.Month - DogumTarihi.Month;
+            if (bugun.Day < DogumTarihi.Day) ay--;
+            return ay >= 12 ? $"{ay / 12} yaşında" : $"{Math.Max(ay, 0)} aylık";
+        }
+    }
 }
