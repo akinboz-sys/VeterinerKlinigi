@@ -59,10 +59,12 @@ public class MusaitlikFormViewModel
 
     [Required(ErrorMessage = "{0} zorunludur.")]
     [Display(Name = "Başlangıç")]
+    [DataType(DataType.Time)]
     public TimeOnly BaslangicSaati { get; set; } = new(9, 0);
 
     [Required(ErrorMessage = "{0} zorunludur.")]
     [Display(Name = "Bitiş")]
+    [DataType(DataType.Time)]
     public TimeOnly BitisSaati { get; set; } = new(17, 0);
 }
 

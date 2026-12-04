@@ -35,6 +35,7 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 // İş kuralları servis katmanında (MVC, REST API ve MCP aynı servisleri kullanır).
 builder.Services.AddScoped<EvcilHayvanServisi>();
 builder.Services.AddScoped<FotografServisi>();
+builder.Services.AddScoped<RandevuServisi>();
 
 builder.Services.ConfigureApplicationCookie(options =>
 {

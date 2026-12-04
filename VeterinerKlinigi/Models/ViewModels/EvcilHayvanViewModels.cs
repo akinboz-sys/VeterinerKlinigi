@@ -23,6 +23,7 @@ public class EvcilHayvanFormViewModel : IValidatableObject
 
     [Required(ErrorMessage = "{0} zorunludur.")]
     [Display(Name = "Doğum Tarihi")]
+    [DataType(DataType.Date)]
     public DateOnly? DogumTarihi { get; set; }
 
     [Required(ErrorMessage = "{0} zorunludur.")]

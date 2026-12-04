@@ -17,9 +17,11 @@ public class AsiKaydi : IValidatableObject
 
     [Required(ErrorMessage = "{0} zorunludur.")]
     [Display(Name = "Yapıldığı Tarih")]
+    [DataType(DataType.Date)]
     public DateOnly YapildigiTarih { get; set; }
 
     [Display(Name = "Sonraki Doz Tarihi")]
+    [DataType(DataType.Date)]
     public DateOnly? SonrakiDozTarihi { get; set; }
 
     [StringLength(500)]

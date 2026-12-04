@@ -1,0 +1,142 @@
+@model RandevuAlViewModel
+@{
+    ViewData["Title"] = "Randevu Al";
+    var bugun = DateTime.Today;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <h1 class="h3 mb-4">Randevu Al</h1>
+
+        <form asp-action="Al" method="post" id="randevu-formu">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label asp-for="EvcilHayvanId" class="form-label"></label>
+                    <select asp-for="EvcilHayvanId" class="form-select"
+                            asp-items="@(new SelectList(Model.Hayvanlar, "Id", "Ad"))">
+                        <option value="">Seçiniz…</option>
+                    </select>
+                    <span asp-validation-for="EvcilHayvanId" class="text-danger small"></span>
+                </div>
+                <div class="col-md-5 mb-3">
+                    <label asp-for="HizmetId" class="form-label"></label>
+                    <select asp-for="HizmetId" class="form-select">
+                        <option value="">Seçiniz…</option>
+                        @foreach (var h in Model.Hizmetler)
+                        {
+                            <option value="@h.Id">@h.Ad (@h.SureDakika dk, @h.Ucret.ToString("C"))</option>
+                        }
+                    </select>
+                    <span asp-validation-for="HizmetId" class="text-danger small"></span>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label asp-for="Tarih" class="form-label"></label>
+                    <input asp-for="Tarih" class="form-control"
+                           min="@bugun.ToString("yyyy-MM-dd")"
+                           max="@bugun.AddDays(VeterinerKlinigi.Services.RandevuServisi.EnFazlaGunIleri).ToString("yyyy-MM-dd")" />
+                    <span asp-validation-for="Tarih" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <!-- Seçilen hekim ve saat; jQuery ile doldurulur -->
+            <input asp-for="VeterinerId" type="hidden" />
+            <input asp-for="Saat" type="hidden" />
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Uygun Hekim ve Saatler</label>
+                <div id="uygun-saatler" class="border rounded p-3 bg-light">
+                    <span class="text-muted">Hizmet ve tarih seçince boş saatler burada listelenir.</span>
+                </div>
+                <span asp-validation-for="VeterinerId" class="text-danger small d-block"></span>
+                <div id="secim-ozeti" class="small mt-2"></div>
+            </div>
+
+            <div class="mb-4">
+                <label asp-for="SahipNotu" class="form-label"></label>
+                <textarea asp-for="SahipNotu" class="form-control" rows="2" placeholder="ör. İştahı azaldı, son iki gündür halsiz."></textarea>
+                <span asp-validation-for="SahipNotu" class="text-danger small"></span>
+            </div>
+
+            <button type="submit" class="btn btn-success" id="gonder-butonu">Randevu Talebi Gönder</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+            <div class="form-text">Randevu "Bekliyor" durumunda oluşur; hekim veya admin onayladığında kesinleşir.</div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        $(function () {
+            var $alan = $("#uygun-saatler");
+            var $veterinerId = $("#VeterinerId");
+            var $saat = $("#Saat");
+            // Sayfa hata ile geri döndüyse önceki seçim korunur.
+            var oncekiSecim = { veterinerId: $veterinerId.val(), saat: ($saat.val() || "").substring(0, 5) };
+
+            function secimiTemizle() {
+                $veterinerId.val("");
+                $saat.val("");
+                $("#secim-ozeti").empty();
+            }
+
+            function saatleriYukle() {
+                var hizmetId = $("#HizmetId").val();
+                var tarih = $("#Tarih").val();
+                secimiTemizle();
+
+                if (!hizmetId || !tarih) {
+                    $alan.html('<span class="text-muted">Hizmet ve tarih seçince boş saatler burada listelenir.</span>');
+                    return;
+                }
+
+                $alan.html('<span class="text-muted">Yükleniyor…</span>');
+                $.getJSON("@Url.Action("UygunSaatler")", { hizmetId: hizmetId, tarih: tarih })
+                    .done(function (hekimler) {
+                        if (hekimler.length === 0) {
+                            $alan.html('<span class="text-danger">Bu gün için boş saat yok. Başka bir gün seçin.</span>');
+                            return;
+                        }
+                        $alan.empty();
+                        $.each(hekimler, function (_, hekim) {
+                            var $satir = $('<div class="mb-2"></div>');
+                            $satir.append($('<div class="fw-semibold small mb-1"></div>').text(hekim.veterinerAdi));
+                            $.each(hekim.saatler, function (_, saat) {
+                                $('<button type="button" class="btn btn-sm btn-outline-success me-1 mb-1 saat-butonu"></button>')
+                                    .text(saat)
+                                    .attr("data-veteriner-id", hekim.veterinerId)
+                                    .attr("data-veteriner-adi", hekim.veterinerAdi)
+                                    .attr("data-saat", saat)
+                                    .appendTo($satir);
+                            });
+                            $alan.append($satir);
+                        });
+
+                        if (oncekiSecim.veterinerId && oncekiSecim.saat) {
+                            $alan.find('.saat-butonu[data-veteriner-id="' + oncekiSecim.veterinerId + '"][data-saat="' + oncekiSecim.saat + '"]').trigger("click");
+                            oncekiSecim = {};
+                        }
+                    })
+                    .fail(function () {
+                        $alan.html('<span class="text-danger">Saatler yüklenemedi. Sayfayı yenileyip tekrar deneyin.</span>');
+                    });
+            }
+
+            $alan.on("click", ".saat-butonu", function () {
+                var $b = $(this);
+                $alan.find(".saat-butonu").removeClass("btn-success").addClass("btn-outline-success");
+                $b.removeClass("btn-outline-success").addClass("btn-success");
+                $veterinerId.val($b.data("veteriner-id"));
+                $saat.val($b.data("saat"));
+                $("#secim-ozeti").html('Seçilen: <strong></strong>').find("strong")
+                    .text($b.data("veteriner-adi") + " – " + $("#Tarih").val().split("-").reverse().join(".") + " " + $b.data("saat"));
+                $("[data-valmsg-for='VeterinerId']").empty();
+            });
+
+            $("#HizmetId, #Tarih").on("change", saatleriYukle);
+            saatleriYukle();
+        });
+    </script>
+}

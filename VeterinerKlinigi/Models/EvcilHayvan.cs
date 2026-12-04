@@ -21,6 +21,7 @@ public class EvcilHayvan
     public string? Irk { get; set; }
 
     [Display(Name = "Doğum Tarihi")]
+    [DataType(DataType.Date)]
     public DateOnly DogumTarihi { get; set; }
 
     [Range(0.01, 500, ErrorMessage = "{0} {1} ile {2} kg arasında olmalıdır.")]

@@ -38,11 +38,19 @@
         return this.optional(eleman) || (sayi >= sinirlar[0] && sayi <= sinirlar[1]);
     };
 
+    // Tarih/saat alanlarında min ve max "2026-12-04" gibi ISO metnidir; bunlar metin olarak karşılaştırılır
+    // (ISO biçiminde metin sırası = tarih sırası). Diğer alanlar sayı olarak karşılaştırılır.
+    function tarihSaatAlaniMi(eleman) {
+        return /^(date|time|datetime-local|month|week)$/.test(eleman.type);
+    }
+
     $.validator.methods.min = function (deger, eleman, sinir) {
-        return this.optional(eleman) || sayiyaCevir(deger) >= sinir;
+        if (this.optional(eleman)) return true;
+        return tarihSaatAlaniMi(eleman) ? deger >= String(sinir) : sayiyaCevir(deger) >= sinir;
     };
 
     $.validator.methods.max = function (deger, eleman, sinir) {
-        return this.optional(eleman) || sayiyaCevir(deger) <= sinir;
+        if (this.optional(eleman)) return true;
+        return tarihSaatAlaniMi(eleman) ? deger <= String(sinir) : sayiyaCevir(deger) <= sinir;
     };
 })(window.jQuery);

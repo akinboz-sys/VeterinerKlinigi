@@ -158,10 +158,3 @@ public class EvcilHayvanServisi(ApplicationDbContext db)
 }
 
 public record AsiTakvimi(List<AsiKaydi> Gecmis, List<AsiKaydi> Yaklasan, List<AsiKaydi> Geciken);
-
-/// <summary>Başarılı/başarısız sonucu ve hata mesajını taşıyan basit tip.</summary>
-public record IslemSonucu(bool Basarili, string? HataMesaji)
-{
-    public static IslemSonucu Tamam() => new(true, null);
-    public static IslemSonucu Hata(string mesaj) => new(false, mesaj);
-}

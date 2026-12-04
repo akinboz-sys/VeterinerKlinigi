@@ -6,6 +6,14 @@
 <div class="p-4 p-md-5 mb-4 bg-light rounded-3 border">
     <h1 class="display-6 fw-semibold">@(Model.Klinik?.Ad ?? "Veteriner Kliniği")</h1>
     <p class="lead mb-1">Evcil dostlarınız için online randevu ve aşı takibi.</p>
+    @if (User.IsInRole(Roller.Uye))
+    {
+        <a asp-controller="Randevular" asp-action="Al" class="btn btn-success my-2">Randevu Al</a>
+    }
+    else if (User.Identity?.IsAuthenticated != true)
+    {
+        <a asp-controller="Hesap" asp-action="Kayit" class="btn btn-success my-2">Üye Ol ve Randevu Al</a>
+    }
     @if (Model.Klinik is not null)
     {
         <p class="text-muted mb-0">
