@@ -1,0 +1,37 @@
+@model List<Randevu>
+@{
+    ViewData["Title"] = "Veteriner Paneli";
+    ViewData["VeterinerPaneli"] = true;
+
+    var simdi = DateTime.Now;
+    var bugun = DateTime.Today;
+
+    var onayBekleyen = Model.Where(r => r.Durum == RandevuDurumu.Bekliyor && r.BaslangicZamani > simdi).ToList();
+    var notBekleyen = Model.Where(r => r.Durum == RandevuDurumu.Onaylandi && r.BaslangicZamani <= simdi).ToList();
+    var bugunku = Model.Where(r => r.BaslangicZamani.Date == bugun && r.Durum == RandevuDurumu.Onaylandi && r.BaslangicZamani > simdi).ToList();
+    var yaklasan = Model.Where(r => r.Durum == RandevuDurumu.Onaylandi && r.BaslangicZamani.Date > bugun).ToList();
+    var gecmis = Model.Where(r => r.Durum is RandevuDurumu.Tamamlandi or RandevuDurumu.Reddedildi or RandevuDurumu.IptalEdildi
+                                 || (r.Durum == RandevuDurumu.Bekliyor && r.BaslangicZamani <= simdi))
+                      .OrderByDescending(r => r.BaslangicZamani).Take(20).ToList();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">Veteriner Paneli</h1>
+    <span class="text-muted">@bugun.ToString("d MMMM yyyy, dddd")</span>
+</div>
+
+<ul class="nav nav-pills mb-3" role="tablist">
+    <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#onay" type="button">Onay Bekleyen <span class="badge text-bg-warning">@onayBekleyen.Count</span></button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#muayene" type="button">Muayene Notu Bekleyen <span class="badge text-bg-primary">@notBekleyen.Count</span></button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#bugun" type="button">Bugün <span class="badge text-bg-success">@bugunku.Count</span></button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#yaklasan" type="button">Yaklaşan <span class="badge text-bg-secondary">@yaklasan.Count</span></button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#gecmis" type="button">Geçmiş</button></li>
+</ul>
+
+<div class="tab-content">
+    <div class="tab-pane fade show active" id="onay"><partial name="_YonetimRandevuTablosu" model="onayBekleyen" view-data="ViewData" /></div>
+    <div class="tab-pane fade" id="muayene"><partial name="_YonetimRandevuTablosu" model="notBekleyen" view-data="ViewData" /></div>
+    <div class="tab-pane fade" id="bugun"><partial name="_YonetimRandevuTablosu" model="bugunku" view-data="ViewData" /></div>
+    <div class="tab-pane fade" id="yaklasan"><partial name="_YonetimRandevuTablosu" model="yaklasan" view-data="ViewData" /></div>
+    <div class="tab-pane fade" id="gecmis"><partial name="_YonetimRandevuTablosu" model="gecmis" view-data="ViewData" /></div>
+</div>

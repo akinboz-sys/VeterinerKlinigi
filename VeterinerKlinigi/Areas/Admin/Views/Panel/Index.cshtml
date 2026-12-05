@@ -23,6 +23,10 @@
                 <div class="card-body">
                     <div class="text-muted small">@kart.Baslik</div>
                     <div class="display-6 fw-semibold text-@kart.Renk">@kart.Sayi</div>
+                    @if (kart.Baslik == "Onay Bekleyen Randevu" && kart.Sayi > 0)
+                    {
+                        <a asp-controller="Randevular" asp-action="Index" asp-route-durum="Bekliyor" class="small stretched-link">Onay bekleyenleri gör →</a>
+                    }
                 </div>
             </div>
         </div>

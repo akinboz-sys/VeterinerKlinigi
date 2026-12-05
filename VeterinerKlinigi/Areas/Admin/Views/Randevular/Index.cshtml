@@ -1,0 +1,41 @@
+@model VeterinerKlinigi.Models.ViewModels.RandevuListesiViewModel
+@{
+    ViewData["Title"] = "Randevular";
+}
+
+<h1 class="h3 mb-3">Admin Paneli</h1>
+<partial name="_AdminMenu" />
+
+<form method="get" class="row g-2 align-items-end mb-3">
+    <div class="col-sm-3">
+        <label class="form-label small mb-1" for="durum">Durum</label>
+        <select name="durum" id="durum" class="form-select form-select-sm">
+            <option value="">Tümü</option>
+            @foreach (var d in Enum.GetValues<RandevuDurumu>())
+            {
+                <option value="@d" selected="@(Model.Durum == d)">@d.Ad()</option>
+            }
+        </select>
+    </div>
+    <div class="col-sm-4">
+        <label class="form-label small mb-1" for="veterinerId">Hekim</label>
+        <select name="veterinerId" id="veterinerId" class="form-select form-select-sm">
+            <option value="">Tümü</option>
+            @foreach (var v in Model.Veterinerler)
+            {
+                <option value="@v.Id" selected="@(Model.VeterinerId == v.Id)">@v.Kullanici?.AdSoyad</option>
+            }
+        </select>
+    </div>
+    <div class="col-sm-3">
+        <label class="form-label small mb-1" for="tarih">Tarih</label>
+        <input type="date" name="tarih" id="tarih" class="form-control form-control-sm" value="@Model.Tarih?.ToString("yyyy-MM-dd")" />
+    </div>
+    <div class="col-sm-2 d-flex gap-1">
+        <button type="submit" class="btn btn-sm btn-primary flex-grow-1">Filtrele</button>
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Temizle</a>
+    </div>
+</form>
+
+<p class="small text-muted mb-2">@Model.Randevular.Count randevu</p>
+<partial name="_YonetimRandevuTablosu" model="Model.Randevular" />

@@ -1,0 +1,39 @@
+@model RandevuReddetViewModel
+@{
+    ViewData["Title"] = "Randevu Reddet";
+    var r = Model.Randevu;
+    var donusAdresi = ViewData["DonusAdresi"] as string;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <h1 class="h3 mb-3">Randevu Reddet</h1>
+
+        <dl class="row border rounded p-3 mx-0">
+            <dt class="col-sm-4">Tarih / Saat</dt>
+            <dd class="col-sm-8">@r.BaslangicZamani.ToString("d MMMM yyyy dddd, HH:mm") – @r.BitisZamani.ToString("HH:mm")</dd>
+            <dt class="col-sm-4">Evcil Hayvan</dt>
+            <dd class="col-sm-8">@r.EvcilHayvan?.Ad (sahibi: @r.EvcilHayvan?.Sahip?.AdSoyad)</dd>
+            <dt class="col-sm-4">Hizmet</dt>
+            <dd class="col-sm-8">@r.Hizmet?.Ad</dd>
+            <dt class="col-sm-4">Hekim</dt>
+            <dd class="col-sm-8 mb-0">@r.Veteriner?.Unvan @r.Veteriner?.Kullanici?.AdSoyad</dd>
+        </dl>
+
+        <form asp-action="Reddet" asp-route-id="@r.Id" asp-route-donusAdresi="@donusAdresi" method="post">
+            <div class="mb-3">
+                <label asp-for="RedNedeni" class="form-label"></label>
+                <textarea asp-for="RedNedeni" class="form-control" rows="3"
+                          placeholder="ör. Hekim o gün izinli; lütfen başka bir gün için randevu alın."></textarea>
+                <div class="form-text">Bu not hayvan sahibinin "Randevularım" sayfasında görünür.</div>
+                <span asp-validation-for="RedNedeni" class="text-danger small"></span>
+            </div>
+            <button type="submit" class="btn btn-danger">Reddet</button>
+            <a href="@(Url.IsLocalUrl(donusAdresi) ? donusAdresi : Url.Action("Index"))" class="btn btn-outline-secondary">Vazgeç</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

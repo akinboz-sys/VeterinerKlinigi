@@ -1,0 +1,92 @@
+@model List<Randevu>
+@{
+    // Admin ve veteriner panelinde ortak randevu tablosu.
+    // Formlar o anki controller'a (Admin/Randevular veya VeterinerPaneli) gönderilir.
+    var veterinerPaneli = ViewData["VeterinerPaneli"] as bool? ?? false;
+    var donusAdresi = Context.Request.Path + Context.Request.QueryString;
+    var simdi = DateTime.Now;
+}
+
+@if (Model.Count == 0)
+{
+    <p class="text-muted border rounded p-3">Gösterilecek randevu yok.</p>
+    return;
+}
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>Tarih / Saat</th>
+                <th>Evcil Hayvan / Sahibi</th>
+                <th>Hizmet</th>
+                @if (!veterinerPaneli)
+                {
+                    <th>Hekim</th>
+                }
+                <th class="text-end">Ücret</th>
+                <th>Durum</th>
+                <th class="text-end">İşlemler</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var r in Model)
+            {
+                var gelecekte = r.BaslangicZamani > simdi;
+                <tr>
+                    <td>
+                        <div class="fw-semibold">@r.BaslangicZamani.ToString("d MMM yyyy, ddd")</div>
+                        <div class="small text-muted">@r.BaslangicZamani.ToString("HH:mm") – @r.BitisZamani.ToString("HH:mm")</div>
+                    </td>
+                    <td>
+                        <div>@r.EvcilHayvan?.Ad <span class="small text-muted">(@Html.DisplayFor(_ => r.EvcilHayvan!.Tur))</span></div>
+                        <div class="small text-muted">@r.EvcilHayvan?.Sahip?.AdSoyad · @r.EvcilHayvan?.Sahip?.PhoneNumber</div>
+                    </td>
+                    <td>
+                        @r.Hizmet?.Ad
+                        @if (!string.IsNullOrEmpty(r.SahipNotu))
+                        {
+                            <div class="small text-muted fst-italic">“@r.SahipNotu”</div>
+                        }
+                    </td>
+                    @if (!veterinerPaneli)
+                    {
+                        <td class="small">@r.Veteriner?.Kullanici?.AdSoyad</td>
+                    }
+                    <td class="text-end">@r.Ucret.ToString("C")</td>
+                    <td>
+                        <span class="badge @r.Durum.RozetSinifi()">@r.Durum.Ad()</span>
+                        @if (!string.IsNullOrEmpty(r.RedNedeni))
+                        {
+                            <div class="small text-muted">@r.RedNedeni</div>
+                        }
+                    </td>
+                    <td class="text-end text-nowrap">
+                        @if (r.Durum == RandevuDurumu.Bekliyor && gelecekte)
+                        {
+                            <form asp-action="Onayla" asp-route-id="@r.Id" asp-route-donusAdresi="@donusAdresi" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-success">Onayla</button>
+                            </form>
+                        }
+                        @if ((r.Durum == RandevuDurumu.Bekliyor || r.Durum == RandevuDurumu.Onaylandi) && gelecekte)
+                        {
+                            <a asp-action="Reddet" asp-route-id="@r.Id" asp-route-donusAdresi="@donusAdresi" class="btn btn-sm btn-outline-danger">Reddet</a>
+                        }
+                        @if (veterinerPaneli && !gelecekte && (r.Durum == RandevuDurumu.Onaylandi || r.Durum == RandevuDurumu.Tamamlandi))
+                        {
+                            <a asp-action="Muayene" asp-route-id="@r.Id" class="btn btn-sm btn-primary">
+                                @(r.Durum == RandevuDurumu.Tamamlandi ? "Notu Düzenle" : "Muayene Notu")
+                            </a>
+                        }
+                    </td>
+                </tr>
+                @if (!string.IsNullOrEmpty(r.MuayeneNotu))
+                {
+                    <tr class="table-light">
+                        <td colspan="7" class="small"><strong>Muayene notu:</strong> @r.MuayeneNotu</td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>

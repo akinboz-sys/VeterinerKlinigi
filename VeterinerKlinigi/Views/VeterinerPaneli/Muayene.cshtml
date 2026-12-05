@@ -1,0 +1,95 @@
+@model MuayeneViewModel
+@{
+    ViewData["Title"] = "Muayene Notu";
+    var r = Model.Randevu;
+    var hayvan = r.EvcilHayvan!;
+    var gecmisMuayeneler = ViewBag.GecmisMuayeneler as List<Randevu> ?? [];
+    var takvim = VeterinerKlinigi.Services.EvcilHayvanServisi.AsiTakvimiOlustur(hayvan, DateOnly.FromDateTime(DateTime.Today));
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Index">Veteriner Paneli</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Muayene: @hayvan.Ad</li>
+    </ol>
+</nav>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-body">
+                <h1 class="h4">@hayvan.Ad</h1>
+                <dl class="row small mb-0">
+                    <dt class="col-5">Türü / Irkı</dt>
+                    <dd class="col-7">@Html.DisplayFor(_ => hayvan.Tur) @(string.IsNullOrEmpty(hayvan.Irk) ? "" : $"/ {hayvan.Irk}")</dd>
+                    <dt class="col-5">Yaşı</dt>
+                    <dd class="col-7">@hayvan.YasMetni</dd>
+                    <dt class="col-5">Kilo</dt>
+                    <dd class="col-7">@hayvan.Kilo.ToString("0.##") kg</dd>
+                    <dt class="col-5">Sahibi</dt>
+                    <dd class="col-7">@hayvan.Sahip?.AdSoyad<br />@hayvan.Sahip?.PhoneNumber</dd>
+                    <dt class="col-5">Randevu</dt>
+                    <dd class="col-7">@r.Hizmet?.Ad<br />@r.BaslangicZamani.ToString("d MMMM yyyy HH:mm")</dd>
+                </dl>
+                @if (!string.IsNullOrEmpty(r.SahipNotu))
+                {
+                    <div class="alert alert-info small mt-3 mb-0"><strong>Sahibin notu:</strong> @r.SahipNotu</div>
+                }
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <div class="card-body">
+                <h2 class="h6">Aşı Geçmişi</h2>
+                @if (takvim.Gecmis.Count == 0)
+                {
+                    <p class="small text-muted mb-0">Kayıt yok.</p>
+                }
+                <ul class="list-unstyled small mb-0">
+                    @foreach (var asi in takvim.Gecmis)
+                    {
+                        <li>@asi.YapildigiTarih.ToString("dd.MM.yyyy") – @asi.AsiAdi
+                            @if (asi.SonrakiDozTarihi.HasValue)
+                            {
+                                <span class="text-muted">(sonraki: @asi.SonrakiDozTarihi.Value.ToString("dd.MM.yyyy"))</span>
+                            }
+                        </li>
+                    }
+                </ul>
+                @if (takvim.Geciken.Count > 0)
+                {
+                    <div class="text-danger small mt-2">Geciken: @string.Join(", ", takvim.Geciken.Select(a => a.AsiAdi))</div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <h2 class="h5">Muayene Notu</h2>
+        <form asp-action="Muayene" asp-route-id="@r.Id" method="post">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+            <textarea asp-for="MuayeneNotu" class="form-control mb-2" rows="7"
+                      placeholder="Bulgular, tanı, uygulanan tedavi, öneriler…"></textarea>
+            <span asp-validation-for="MuayeneNotu" class="text-danger small d-block mb-2"></span>
+            <button type="submit" class="btn btn-primary">Kaydet ve Randevuyu Tamamla</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+        </form>
+
+        <h2 class="h5 mt-4">Önceki Muayeneler</h2>
+        @if (gecmisMuayeneler.Count == 0)
+        {
+            <p class="text-muted small">Bu hayvanın tamamlanmış başka muayenesi yok.</p>
+        }
+        @foreach (var m in gecmisMuayeneler)
+        {
+            <div class="border rounded p-2 mb-2 small">
+                <div class="text-muted">@m.BaslangicZamani.ToString("d MMMM yyyy") · @m.Hizmet?.Ad · @m.Veteriner?.Kullanici?.AdSoyad</div>
+                <div>@m.MuayeneNotu</div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
