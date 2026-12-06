@@ -1,0 +1,55 @@
+# REST API örnek istekleri
+# Visual Studio veya VS Code (REST Client eklentisi) ile her isteğin üstündeki "Send Request" ile gönderilebilir.
+# Önce uygulamayı çalıştırın: dotnet run
+#
+# Üye ve Admin uçları giriş çerezi ister. Tarayıcıda giriş yaptıktan sonra
+# geliştirici araçlarından ".AspNetCore.Identity.Application" çerezini kopyalayıp aşağıya yapıştırın.
+
+@adres = http://localhost:5026
+@cerez = .AspNetCore.Identity.Application=BURAYA_YAPISTIRIN
+
+### Tüm hekimler
+GET {{adres}}/api/veterinerler
+
+### Uzmanlığa göre filtre (LINQ)
+GET {{adres}}/api/veterinerler?uzmanlik=cerrahi
+
+### Belirli bir hizmeti veren ve pazartesi çalışan hekimler
+GET {{adres}}/api/veterinerler?hizmetId=1&gun=Monday
+
+### Tek hekim (olmayan id → 404)
+GET {{adres}}/api/veterinerler/99
+
+### Belirli bir tarihte, seçilen hizmet için uygun hekimler ve boş saatler
+GET {{adres}}/api/veterinerler/uygun?hizmetId=1&tarih=2026-12-07
+
+### Eksik parametre → 400
+GET {{adres}}/api/veterinerler/uygun?hizmetId=1
+
+### 30 dakika veya daha kısa süren hizmetler
+GET {{adres}}/api/hizmetler?enFazlaSure=30
+
+### Evcil hayvanın aşı geçmişi ve yaklaşan aşıları (Üye; başkasının hayvanı → 404, giriş yoksa → 401)
+GET {{adres}}/api/evcilhayvanlar/1/asilar
+Cookie: {{cerez}}
+
+### Yaklaşan randevularım (Üye)
+GET {{adres}}/api/randevular?yaklasan=true
+Cookie: {{cerez}}
+
+### Randevu oluştur (Üye) → 201 Created + Location; çakışma varsa → 400 ve nedeni
+POST {{adres}}/api/randevular
+Cookie: {{cerez}}
+Content-Type: application/json
+
+{
+  "evcilHayvanId": 1,
+  "hizmetId": 2,
+  "veterinerId": 1,
+  "baslangic": "2026-12-09T15:00:00",
+  "not": "API üzerinden alındı"
+}
+
+### Hizmet türüne göre randevu sayısı ve ciro raporu (Admin; üye → 403)
+GET {{adres}}/api/raporlar/hizmet-ciro?baslangic=2026-11-01&bitis=2026-12-31
+Cookie: {{cerez}}

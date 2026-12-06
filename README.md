@@ -53,5 +53,100 @@ Uygulama ilk açılışta SQLite veritabanını (`veteriner.db`) oluşturur, rol
 
 ## Rapor
 
-_Proje geliştikçe bu bölüme veritabanı modeli (ER diyagramı), ekran görüntüleri, REST API uçları ve
-MCP araçları eklenecektir._
+_Proje geliştikçe bu bölüme veritabanı modeli (ER diyagramı), ekran görüntüleri ve MCP araçları eklenecektir._
+
+### REST API
+
+API, veritabanı tablolarını (entity) değil **DTO**'ları döndürür (`Models/Dto/ApiDtolari.cs`).
+Filtrelemeler LINQ ile yapılır; iş kuralları (uygun saat hesabı, çakışma kontrolü) MVC sayfalarıyla
+aynı servis katmanındadır (`Services/RandevuServisi.cs`, `Services/EvcilHayvanServisi.cs`).
+Hatalar `application/problem+json` biçiminde döner. Örnek istekler: [`VeterinerKlinigi/VeterinerKlinigi.http`](VeterinerKlinigi/VeterinerKlinigi.http)
+
+| Yöntem | Uç | Yetki | Açıklama | Durum kodları |
+|--------|----|-------|----------|---------------|
+| GET | `/api/veterinerler?uzmanlik=&hizmetId=&gun=` | Herkes | Tüm hekimler; uzmanlık, hizmet veya çalışma gününe göre filtre | 200 |
+| GET | `/api/veterinerler/{id}` | Herkes | Tek hekim | 200, 404 |
+| GET | `/api/veterinerler/uygun?hizmetId=&tarih=` | Herkes | Belirli bir tarihte, seçilen hizmet için uygun hekimler ve boş saatleri | 200, 400, 404 |
+| GET | `/api/hizmetler?enFazlaSure=` | Herkes | Aktif hizmetler | 200 |
+| GET | `/api/evcilhayvanlar/{id}/asilar` | Üye (kendi hayvanı) | Aşı geçmişi, yaklaşan ve geciken aşılar | 200, 401, 403, 404 |
+| GET | `/api/randevular?durum=&yaklasan=` | Üye | Kendi randevuları | 200, 401, 403 |
+| GET | `/api/randevular/{id}` | Üye (kendi randevusu) | Tek randevu | 200, 401, 403, 404 |
+| POST | `/api/randevular` | Üye | Randevu oluşturur ("Bekliyor"); çakışma varsa nedenini döner | 201, 400, 401, 403 |
+| GET | `/api/raporlar/hizmet-ciro?baslangic=&bitis=` | Admin | Hizmet türüne göre randevu sayısı ve ciro | 200, 400, 401, 403 |
+
+- **401:** giriş yapılmamış · **403:** rol yetkisi yok · **404:** kayıt yok _veya başka bir kullanıcıya ait_ (varlığı belli edilmez)
+- Üye uçları giriş çerezini kullanır: önce siteye giriş yapın, sonra aynı tarayıcıdan/oturumdan çağırın.
+
+#### Örnek: Belirli bir tarihte uygun hekimler
+
+```http
+GET /api/veterinerler/uygun?hizmetId=3&tarih=2026-12-07
+```
+
+```json
+HTTP/1.1 200 OK
+{
+  "hizmetId": 3,
+  "hizmetAdi": "Kısırlaştırma",
+  "sureDakika": 120,
+  "tarih": "2026-12-07",
+  "hekimler": [
+    {
+      "veterinerId": 2,
+      "veterinerAdi": "Uzm. Vet. Hekim Can Kaya",
+      "bosSaatler": ["12:00", "12:15", "12:30", "…", "16:00"]
+    }
+  ]
+}
+```
+
+#### Örnek: Randevu oluşturma (başarılı ve çakışmalı)
+
+```http
+POST /api/randevular
+Content-Type: application/json
+
+{ "evcilHayvanId": 2, "hizmetId": 2, "veterinerId": 1, "baslangic": "2026-12-09T11:15:00" }
+```
+
+```json
+HTTP/1.1 201 Created
+Location: http://localhost:5026/api/randevular/7
+
+{
+  "id": 7, "evcilHayvanId": 2, "evcilHayvanAdi": "Karabaş", "hizmet": "Aşı Uygulaması",
+  "veteriner": "Vet. Hekim Elif Yılmaz", "baslangic": "2026-12-09T11:15:00", "bitis": "2026-12-09T11:30:00",
+  "sureDakika": 15, "ucret": 500.0, "durum": "Bekliyor", "redNedeni": null, "muayeneNotu": null
+}
+```
+
+Aynı hekime 11:00'de 30 dakikalık muayene istenirse (11:15'teki randevuyla çakışır):
+
+```json
+HTTP/1.1 400 Bad Request
+{
+  "title": "Randevu oluşturulamadı.",
+  "status": 400,
+  "detail": "Vet. Hekim Elif Yılmaz 11:15–11:30 arasında başka bir randevuda. 'Genel Muayene' 30 dakika sürdüğü için 11:00–11:30 aralığı bu randevuyla çakışıyor."
+}
+```
+
+#### Örnek: Hizmet türüne göre randevu sayısı ve ciro (Admin)
+
+```http
+GET /api/raporlar/hizmet-ciro?baslangic=2026-11-01&bitis=2026-12-31
+```
+
+```json
+HTTP/1.1 200 OK
+{
+  "baslangic": "2026-11-01", "bitis": "2026-12-31", "toplamRandevu": 4, "toplamCiro": 1250.0,
+  "hizmetler": [
+    { "hizmetId": 1, "hizmetAdi": "Genel Muayene", "randevuSayisi": 2, "tamamlananSayisi": 1, "ciro": 750.0 },
+    { "hizmetId": 2, "hizmetAdi": "Aşı Uygulaması", "randevuSayisi": 1, "tamamlananSayisi": 1, "ciro": 500.0 },
+    { "hizmetId": 3, "hizmetAdi": "Kısırlaştırma", "randevuSayisi": 1, "tamamlananSayisi": 0, "ciro": 0 }
+  ]
+}
+```
+
+Randevu sayısına iptal edilen ve reddedilen randevular dahil edilmez; ciro yalnızca tamamlanan randevulardan hesaplanır.

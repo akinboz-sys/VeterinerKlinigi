@@ -1,4 +1,7 @@
 using System.Globalization;
+using System.Text.Encodings.Web;
+using System.Text.Json.Serialization;
+using System.Text.Unicode;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
@@ -42,6 +45,23 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.LoginPath = "/Hesap/Giris";
     options.LogoutPath = "/Hesap/Cikis";
     options.AccessDeniedPath = "/Hesap/ErisimEngellendi";
+
+    // REST API (/api/...) isteklerinde giriş sayfasına yönlendirmek yerine doğru HTTP kodu döner:
+    // giriş yapılmamışsa 401, yetkisi yoksa 403.
+    options.Events.OnRedirectToLogin = baglam => ApiIstegiMi(baglam.Request)
+        ? DurumKoduYaz(baglam.Response, StatusCodes.Status401Unauthorized)
+        : VarsayilanYonlendirme(baglam);
+    options.Events.OnRedirectToAccessDenied = baglam => ApiIstegiMi(baglam.Request)
+        ? DurumKoduYaz(baglam.Response, StatusCodes.Status403Forbidden)
+        : VarsayilanYonlendirme(baglam);
+
+    static bool ApiIstegiMi(HttpRequest istek) => istek.Path.StartsWithSegments("/api");
+    static Task DurumKoduYaz(HttpResponse cevap, int kod) { cevap.StatusCode = kod; return Task.CompletedTask; }
+    static Task VarsayilanYonlendirme(Microsoft.AspNetCore.Authentication.RedirectContext<Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions> baglam)
+    {
+        baglam.Response.Redirect(baglam.RedirectUri);
+        return Task.CompletedTask;
+    }
 });
 
 builder.Services.AddControllersWithViews(options =>
@@ -59,6 +79,12 @@ builder.Services.AddControllersWithViews(options =>
     mesajlar.SetNonPropertyValueMustBeANumberAccessor(() => "Geçerli bir sayı giriniz.");
     mesajlar.SetMissingKeyOrValueAccessor(() => "Değer zorunludur.");
     mesajlar.SetMissingRequestBodyRequiredValueAccessor(() => "İstek gövdesi boş olamaz.");
+})
+.AddJsonOptions(options =>
+{
+    // API cevaplarında enum'lar metin ("Bekliyor"), Türkçe karakterler okunur biçimde yazılır.
+    options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    options.JsonSerializerOptions.Encoder = JavaScriptEncoder.Create(UnicodeRanges.All);
 });
 
 var app = builder.Build();
