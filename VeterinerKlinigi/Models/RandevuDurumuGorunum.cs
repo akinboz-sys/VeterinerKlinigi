@@ -1,4 +1,14 @@
+using System.ComponentModel.DataAnnotations;
+using System.Reflection;
+
 namespace VeterinerKlinigi.Models;
+
+/// <summary>Hayvan türünün Türkçe adı ([Display] niteliğinden, ör. Kopek → "Köpek").</summary>
+public static class HayvanTuruGorunum
+{
+    public static string Ad(this HayvanTuru tur) =>
+        typeof(HayvanTuru).GetField(tur.ToString())?.GetCustomAttribute<DisplayAttribute>()?.Name ?? tur.ToString();
+}
 
 /// <summary>Randevu durumunun sayfalardaki Türkçe adı ve rozet rengi.</summary>
 public static class RandevuDurumuGorunum

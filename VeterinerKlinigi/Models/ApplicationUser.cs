@@ -14,4 +14,13 @@ public class ApplicationUser : IdentityUser
     public Veteriner? Veteriner { get; set; }
 
     public ICollection<EvcilHayvan> EvcilHayvanlar { get; set; } = [];
+
+    /// <summary>
+    /// MCP erişim anahtarının SHA-256 özeti (hex). Anahtarın kendisi saklanmaz;
+    /// kullanıcıya yalnızca oluşturulduğu anda bir kez gösterilir.
+    /// </summary>
+    [StringLength(64)]
+    public string? McpAnahtarOzeti { get; set; }
+
+    public DateTime? McpAnahtarOlusturma { get; set; }
 }

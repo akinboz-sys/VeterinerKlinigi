@@ -205,6 +205,13 @@ namespace VeterinerKlinigi.Data.Migrations
                     b.Property<DateTimeOffset?>("LockoutEnd")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("McpAnahtarOlusturma")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("McpAnahtarOzeti")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("NormalizedEmail")
                         .HasMaxLength(256)
                         .HasColumnType("TEXT");
@@ -233,6 +240,9 @@ namespace VeterinerKlinigi.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("McpAnahtarOzeti")
+                        .IsUnique();
 
                     b.HasIndex("NormalizedEmail")
                         .HasDatabaseName("EmailIndex");

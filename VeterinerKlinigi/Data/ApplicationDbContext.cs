@@ -40,6 +40,9 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
         builder.Entity<Uzmanlik>().HasIndex(u => u.Ad).IsUnique();
 
+        // MCP anahtarıyla kullanıcı bulunurken kullanılır.
+        builder.Entity<ApplicationUser>().HasIndex(k => k.McpAnahtarOzeti).IsUnique();
+
         builder.Entity<EvcilHayvan>()
             .HasOne(e => e.Sahip)
             .WithMany(k => k.EvcilHayvanlar)

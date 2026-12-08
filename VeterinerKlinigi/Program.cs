@@ -1,8 +1,12 @@
 using System.Globalization;
 using System.Text.Encodings.Web;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Unicode;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
+using ModelContextProtocol;
+using VeterinerKlinigi.Mcp;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinigi.Data;
@@ -39,6 +43,31 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 builder.Services.AddScoped<EvcilHayvanServisi>();
 builder.Services.AddScoped<FotografServisi>();
 builder.Services.AddScoped<RandevuServisi>();
+
+// ---------------- MCP (Model Context Protocol) sunucusu ----------------
+// İstemci (ör. MCP Inspector) "Authorization: Bearer vk_..." başlığıyla bağlanır.
+// Anahtar, üyenin "MCP Erişimi" sayfasında oluşturulur. Uç yalnızca Üye rolüne açıktır.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<McpAnahtarServisi>();
+builder.Services.AddAuthentication()
+    .AddScheme<AuthenticationSchemeOptions, McpAnahtarDogrulayici>(McpAnahtarDogrulayici.SemaAdi, null);
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy(McpAnahtarDogrulayici.PolitikaAdi, politika => politika
+        .AddAuthenticationSchemes(McpAnahtarDogrulayici.SemaAdi)
+        .RequireAuthenticatedUser()
+        .RequireRole(Roller.Uye));
+
+builder.Services.AddMcpServer(options =>
+    {
+        options.ServerInfo = new() { Name = "veteriner-klinigi", Version = "1.0.0" };
+    })
+    // Durumsuz (stateless) HTTP: her istek kendi kimliğiyle ayrı işlenir.
+    .WithHttpTransport(options => options.Stateless = true)
+    .WithTools<VeterinerMcpAraclari>(new JsonSerializerOptions(McpJsonUtilities.DefaultOptions)
+    {
+        // Araç cevapları HTML'e gömülmez; Türkçe karakterler ve tırnaklar kaçış dizisi (ç, ') olmadan yazılsın.
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+    });
 
 builder.Services.ConfigureApplicationCookie(options =>
 {
@@ -126,6 +155,9 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
+
+// MCP ucu: http://localhost:5026/mcp (geçerli üye anahtarı olmadan 401).
+app.MapMcp("/mcp").RequireAuthorization(McpAnahtarDogrulayici.PolitikaAdi);
 
 // Migration'ları uygula, rolleri, admin hesabını ve örnek verileri oluştur.
 await VeriTohumlayici.TohumlaAsync(app.Services);

@@ -53,7 +53,7 @@ Uygulama ilk açılışta SQLite veritabanını (`veteriner.db`) oluşturur, rol
 
 ## Rapor
 
-_Proje geliştikçe bu bölüme veritabanı modeli (ER diyagramı), ekran görüntüleri ve MCP araçları eklenecektir._
+_Proje geliştikçe bu bölüme veritabanı modeli (ER diyagramı) ve ekran görüntüleri eklenecektir._
 
 ### REST API
 
@@ -150,3 +150,64 @@ HTTP/1.1 200 OK
 ```
 
 Randevu sayısına iptal edilen ve reddedilen randevular dahil edilmez; ciro yalnızca tamamlanan randevulardan hesaplanır.
+
+### MCP Sunucusu (Model Context Protocol)
+
+Uygulama, MCP destekleyen bir asistanın / istemcinin araç olarak çağırabileceği bir MCP sunucusu içerir
+(resmî `ModelContextProtocol.AspNetCore` paketi). Böylece hayvan sahibi "Pamuk'un bir sonraki aşısı ne zaman?"
+diye sorduğunda cevap doğrudan bu uygulamadan alınır.
+
+- **Adres:** `http://localhost:5026/mcp` · **Bağlantı türü:** Streamable HTTP (durumsuz)
+- **Yetkilendirme:** `Authorization: Bearer <erişim anahtarı>`. Üye, anahtarını sitede **MCP Erişimi** sayfasından oluşturur
+  veya iptal eder. Anahtar yalnızca oluşturulduğu anda gösterilir; veritabanında yalnızca SHA-256 özeti tutulur.
+  Anahtarsız, yanlış veya iptal edilmiş anahtarla gelen istekler **401** alır.
+- **Veri izolasyonu:** Araçlar kullanıcı kimliğini istemciden değil, doğrulanan anahtardan alır; yalnızca o üyenin
+  hayvanları ve randevuları görülebilir.
+- **Tek yerde iş kuralı:** Araçlar MVC sayfaları ve REST API ile aynı servisleri (`RandevuServisi`, `EvcilHayvanServisi`) kullanır.
+
+| Araç | Parametreler | Ne yapar | Veri yazar mı? |
+|------|--------------|----------|----------------|
+| `hizmetleri_listele` | – | Aktif hizmetler (id, süre, ücret) ve hizmeti veren hekimler | Hayır |
+| `evcil_hayvanlarim` | – | Üyenin evcil hayvanları | Hayır |
+| `uygun_saatler` | `hizmetId`, `tarih` (yyyy-MM-dd) | O gün boş olan hekim ve saatler | Hayır |
+| `asi_takvimi` | `hayvanAdi` | Geçmiş, yaklaşan ve geciken aşılar; sıradaki aşı ve kalan gün | Hayır |
+| `randevu_olustur` | `hayvanAdi`, `hizmetId`, `veterinerId`, `tarih`, `saat`, `not` | "Bekliyor" durumunda randevu; çakışma varsa nedenini açıklar | **Evet** |
+
+Kod: [`VeterinerKlinigi/Mcp/VeterinerMcpAraclari.cs`](VeterinerKlinigi/Mcp/VeterinerMcpAraclari.cs),
+kimlik doğrulama: [`VeterinerKlinigi/Mcp/McpAnahtarDogrulayici.cs`](VeterinerKlinigi/Mcp/McpAnahtarDogrulayici.cs)
+
+#### MCP Inspector ile bağlanma
+
+1. Uygulamayı çalıştırın, üye olarak giriş yapın ve **MCP Erişimi → Anahtar Oluştur** ile anahtarınızı alın.
+2. `npx @modelcontextprotocol/inspector` komutunu çalıştırın.
+3. Transport Type: **Streamable HTTP**, URL: `http://localhost:5026/mcp`
+4. Authentication bölümüne başlık adı `Authorization`, değeri `Bearer vk_...` yazın → **Connect** → **Tools → List Tools**.
+
+#### Örnek araç çağrıları
+
+`asi_takvimi` · `{ "hayvanAdi": "Pamuk" }`
+
+```json
+{
+  "evcilHayvan": "Pamuk",
+  "bugun": "2026-12-08",
+  "siradakiAsi": { "asi": "Karma Aşı", "tarih": "2027-03-30", "kalanGun": 112 },
+  "yaklasan": [ { "asi": "Karma Aşı", "tarih": "2027-03-30" } ],
+  "geciken": [ { "asi": "Kuduz", "gerekenTarih": "2026-12-07" } ],
+  "gecmis": [
+    { "asi": "Karma Aşı", "yapildigiTarih": "2026-03-30" },
+    { "asi": "Kuduz", "yapildigiTarih": "2025-12-07" }
+  ]
+}
+```
+
+`randevu_olustur` · `{ "hayvanAdi": "Karabaş", "hizmetId": 1, "veterinerId": 1, "tarih": "2026-12-14", "saat": "09:45" }`
+
+```json
+{
+  "basarili": false,
+  "neden": "Vet. Hekim Elif Yılmaz 10:00–10:15 arasında başka bir randevuda. 'Genel Muayene' 30 dakika sürdüğü için 09:45–10:15 aralığı bu randevuyla çakışıyor."
+}
+```
+
+_MCP Inspector ekran görüntüsü eklenecektir._
