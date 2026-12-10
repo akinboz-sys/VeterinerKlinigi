@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -16,11 +15,9 @@ public class RandevularController(
     EvcilHayvanServisi hayvanlar,
     ApplicationDbContext db) : Controller
 {
-    private string KullaniciId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-
     public async Task<IActionResult> Index()
     {
-        var liste = await randevular.SahibinRandevulariAsync(KullaniciId);
+        var liste = await randevular.SahibinRandevulariAsync(User.KullaniciId());
         return View(liste);
     }
 
@@ -51,7 +48,7 @@ public class RandevularController(
         {
             var baslangic = model.Tarih!.Value.ToDateTime(model.Saat!.Value);
             var sonuc = await randevular.RandevuOlusturAsync(
-                KullaniciId, model.EvcilHayvanId!.Value, model.HizmetId!.Value, model.VeterinerId!.Value, baslangic, model.SahipNotu);
+                User.KullaniciId(), model.EvcilHayvanId!.Value, model.HizmetId!.Value, model.VeterinerId!.Value, baslangic, model.SahipNotu);
 
             if (sonuc.Basarili)
             {
@@ -71,25 +68,14 @@ public class RandevularController(
     /// Randevu sayfasındaki jQuery kodunun çağırdığı uç: seçilen hizmet ve gün için boş hekim/saatler (JSON).
     /// </summary>
     [HttpGet]
-    public async Task<IActionResult> UygunSaatler(int hizmetId, DateOnly tarih)
-    {
-        var saatler = await randevular.UygunSaatleriGetirAsync(hizmetId, tarih);
-        var hekimler = saatler
-            .GroupBy(s => new { s.VeterinerId, s.VeterinerAdi })
-            .Select(g => new
-            {
-                veterinerId = g.Key.VeterinerId,
-                veterinerAdi = g.Key.VeterinerAdi,
-                saatler = g.Select(s => s.Baslangic.ToString("HH:mm")).ToList()
-            });
-        return Json(hekimler);
-    }
+    public async Task<IActionResult> UygunSaatler(int hizmetId, DateOnly tarih) =>
+        Json(await randevular.UygunHekimleriGetirAsync(hizmetId, tarih));
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Iptal(int id)
     {
-        var sonuc = await randevular.SahipIptalEtAsync(id, KullaniciId);
+        var sonuc = await randevular.SahipIptalEtAsync(id, User.KullaniciId());
         if (sonuc.Basarili)
             TempData["Mesaj"] = $"{sonuc.Deger!.EvcilHayvan?.Ad} için {sonuc.Deger.BaslangicZamani:d MMMM HH:mm} randevusu iptal edildi.";
         else
@@ -100,7 +86,7 @@ public class RandevularController(
 
     private async Task SecenekleriDoldurAsync(RandevuAlViewModel model)
     {
-        model.Hayvanlar = await hayvanlar.SahibinHayvanlariAsync(KullaniciId);
+        model.Hayvanlar = await hayvanlar.SahibinHayvanlariAsync(User.KullaniciId());
         // Yalnızca en az bir hekimin verdiği aktif hizmetler listelenir.
         model.Hizmetler = await db.Hizmetler.AsNoTracking()
             .Where(h => h.Aktif && h.Veterinerler.Any())

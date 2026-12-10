@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace VeterinerKlinigi.Models;
 
@@ -18,6 +19,10 @@ public class Veteriner
     [StringLength(1000)]
     [Display(Name = "Hakkında")]
     public string? Biyografi { get; set; }
+
+    /// <summary>Ör. "Vet. Hekim Elif Yılmaz". Kullanici yüklenmiş olmalıdır; veritabanında tutulmaz.</summary>
+    [NotMapped]
+    public string TamAd => $"{Unvan} {Kullanici?.AdSoyad}".Trim();
 
     public ICollection<Uzmanlik> Uzmanliklar { get; set; } = [];
 

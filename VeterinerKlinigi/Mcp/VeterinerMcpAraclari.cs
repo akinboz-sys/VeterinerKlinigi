@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Globalization;
-using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using ModelContextProtocol.Server;
 using VeterinerKlinigi.Data;
@@ -27,8 +26,7 @@ public class VeterinerMcpAraclari(
     private static readonly CultureInfo Turkce = new("tr-TR");
 
     private string KullaniciId =>
-        httpBaglami.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier)
-        ?? throw new InvalidOperationException("Kimliği doğrulanmış kullanıcı bulunamadı.");
+        httpBaglami.HttpContext!.User.KullaniciId();
 
     [McpServerTool(Name = "hizmetleri_listele", ReadOnly = true)]
     [Description("Kliniğin sunduğu aktif hizmetleri (id, ad, süre, ücret) ve bu hizmeti veren hekimleri listeler. " +
@@ -47,7 +45,7 @@ public class VeterinerMcpAraclari(
             ad = h.Ad,
             sureDakika = h.SureDakika,
             ucretTL = h.Ucret,
-            hekimler = h.Veterinerler.Select(v => new { veterinerId = v.Id, ad = $"{v.Unvan} {v.Kullanici?.AdSoyad}".Trim() })
+            hekimler = h.Veterinerler.Select(v => new { veterinerId = v.Id, ad = v.TamAd })
         });
     }
 
@@ -81,11 +79,7 @@ public class VeterinerMcpAraclari(
         if (hizmet is null)
             return Hata($"{hizmetId} numaralı aktif bir hizmet yok. Önce hizmetleri_listele aracını kullanın.");
 
-        var saatler = await randevular.UygunSaatleriGetirAsync(hizmetId, gun);
-        var hekimler = saatler
-            .GroupBy(s => new { s.VeterinerId, s.VeterinerAdi })
-            .Select(g => new { veterinerId = g.Key.VeterinerId, hekim = g.Key.VeterinerAdi, bosSaatler = g.Select(s => s.Baslangic.ToString("HH:mm")) })
-            .ToList();
+        var hekimler = await randevular.UygunHekimleriGetirAsync(hizmetId, gun);
 
         return new
         {

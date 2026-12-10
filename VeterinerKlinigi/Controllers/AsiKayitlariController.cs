@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using VeterinerKlinigi.Models;
@@ -13,12 +12,10 @@ namespace VeterinerKlinigi.Controllers;
 [Authorize(Roles = Roller.Uye)]
 public class AsiKayitlariController(EvcilHayvanServisi servis) : Controller
 {
-    private string KullaniciId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-
     [HttpGet]
     public async Task<IActionResult> Ekle(int hayvanId)
     {
-        var hayvan = await servis.SahibinHayvaniAsync(hayvanId, KullaniciId);
+        var hayvan = await servis.SahibinHayvaniAsync(hayvanId, User.KullaniciId());
         if (hayvan is null)
             return NotFound();
 
@@ -34,7 +31,7 @@ public class AsiKayitlariController(EvcilHayvanServisi servis) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Ekle(int hayvanId, AsiKaydi model)
     {
-        var hayvan = await servis.SahibinHayvaniAsync(hayvanId, KullaniciId);
+        var hayvan = await servis.SahibinHayvaniAsync(hayvanId, User.KullaniciId());
         if (hayvan is null)
             return NotFound();
 
@@ -45,7 +42,7 @@ public class AsiKayitlariController(EvcilHayvanServisi servis) : Controller
             return View(model);
         }
 
-        await servis.AsiEkleAsync(hayvanId, KullaniciId, model);
+        await servis.AsiEkleAsync(hayvanId, User.KullaniciId(), model);
         TempData["Mesaj"] = $"{hayvan.Ad} için {model.AsiAdi} kaydı eklendi.";
         return RedirectToAction("Detay", "EvcilHayvanlar", new { id = hayvanId });
     }
@@ -53,7 +50,7 @@ public class AsiKayitlariController(EvcilHayvanServisi servis) : Controller
     [HttpGet]
     public async Task<IActionResult> Duzenle(int id)
     {
-        var asi = await servis.SahibinAsiKaydiAsync(id, KullaniciId);
+        var asi = await servis.SahibinAsiKaydiAsync(id, User.KullaniciId());
         if (asi is null)
             return NotFound();
 
@@ -65,7 +62,7 @@ public class AsiKayitlariController(EvcilHayvanServisi servis) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Duzenle(int id, AsiKaydi model)
     {
-        var asi = await servis.SahibinAsiKaydiAsync(id, KullaniciId);
+        var asi = await servis.SahibinAsiKaydiAsync(id, User.KullaniciId());
         if (asi is null)
             return NotFound();
 
@@ -77,7 +74,7 @@ public class AsiKayitlariController(EvcilHayvanServisi servis) : Controller
             return View(model);
         }
 
-        await servis.AsiGuncelleAsync(id, KullaniciId, model);
+        await servis.AsiGuncelleAsync(id, User.KullaniciId(), model);
         TempData["Mesaj"] = $"{model.AsiAdi} kaydı güncellendi.";
         return RedirectToAction("Detay", "EvcilHayvanlar", new { id = asi.EvcilHayvanId });
     }
@@ -86,7 +83,7 @@ public class AsiKayitlariController(EvcilHayvanServisi servis) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Sil(int id)
     {
-        var silinen = await servis.AsiSilAsync(id, KullaniciId);
+        var silinen = await servis.AsiSilAsync(id, User.KullaniciId());
         if (silinen is null)
             return NotFound();
 

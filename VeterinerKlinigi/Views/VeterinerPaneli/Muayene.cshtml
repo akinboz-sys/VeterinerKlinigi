@@ -4,7 +4,7 @@
     var r = Model.Randevu;
     var hayvan = r.EvcilHayvan!;
     var gecmisMuayeneler = ViewBag.GecmisMuayeneler as List<Randevu> ?? [];
-    var takvim = VeterinerKlinigi.Services.EvcilHayvanServisi.AsiTakvimiOlustur(hayvan, DateOnly.FromDateTime(DateTime.Today));
+    var takvim = EvcilHayvanServisi.AsiTakvimiOlustur(hayvan, DateOnly.FromDateTime(DateTime.Today));
 }
 
 <nav aria-label="breadcrumb">
@@ -21,7 +21,7 @@
                 <h1 class="h4">@hayvan.Ad</h1>
                 <dl class="row small mb-0">
                     <dt class="col-5">Türü / Irkı</dt>
-                    <dd class="col-7">@Html.DisplayFor(_ => hayvan.Tur) @(string.IsNullOrEmpty(hayvan.Irk) ? "" : $"/ {hayvan.Irk}")</dd>
+                    <dd class="col-7">@hayvan.Tur.Ad() @(string.IsNullOrEmpty(hayvan.Irk) ? "" : $"/ {hayvan.Irk}")</dd>
                     <dt class="col-5">Yaşı</dt>
                     <dd class="col-7">@hayvan.YasMetni</dd>
                     <dt class="col-5">Kilo</dt>

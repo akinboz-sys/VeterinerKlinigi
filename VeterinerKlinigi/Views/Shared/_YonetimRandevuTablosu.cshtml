@@ -39,7 +39,7 @@
                         <div class="small text-muted">@r.BaslangicZamani.ToString("HH:mm") – @r.BitisZamani.ToString("HH:mm")</div>
                     </td>
                     <td>
-                        <div>@r.EvcilHayvan?.Ad <span class="small text-muted">(@Html.DisplayFor(_ => r.EvcilHayvan!.Tur))</span></div>
+                        <div>@r.EvcilHayvan?.Ad <span class="small text-muted">(@r.EvcilHayvan?.Tur.Ad())</span></div>
                         <div class="small text-muted">@r.EvcilHayvan?.Sahip?.AdSoyad · @r.EvcilHayvan?.Sahip?.PhoneNumber</div>
                     </td>
                     <td>

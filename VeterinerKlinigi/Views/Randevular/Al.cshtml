@@ -35,7 +35,7 @@
                     <label asp-for="Tarih" class="form-label"></label>
                     <input asp-for="Tarih" class="form-control"
                            min="@bugun.ToString("yyyy-MM-dd")"
-                           max="@bugun.AddDays(VeterinerKlinigi.Services.RandevuServisi.EnFazlaGunIleri).ToString("yyyy-MM-dd")" />
+                           max="@bugun.AddDays(RandevuServisi.EnFazlaGunIleri).ToString("yyyy-MM-dd")" />
                     <span asp-validation-for="Tarih" class="text-danger small"></span>
                 </div>
             </div>
@@ -103,7 +103,7 @@
                         $.each(hekimler, function (_, hekim) {
                             var $satir = $('<div class="mb-2"></div>');
                             $satir.append($('<div class="fw-semibold small mb-1"></div>').text(hekim.veterinerAdi));
-                            $.each(hekim.saatler, function (_, saat) {
+                            $.each(hekim.bosSaatler, function (_, saat) {
                                 $('<button type="button" class="btn btn-sm btn-outline-success me-1 mb-1 saat-butonu"></button>')
                                     .text(saat)
                                     .attr("data-veteriner-id", hekim.veterinerId)

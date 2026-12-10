@@ -1,0 +1,13 @@
+@{
+    // Admin sayfalarının ortak düzeni: site düzeninin içinde başlık + sekme menüsü.
+    Layout = "/Views/Shared/_Layout.cshtml";
+}
+
+<h1 class="h3 mb-3">Admin Paneli</h1>
+<partial name="_AdminMenu" />
+
+@RenderBody()
+
+@section Scripts {
+    @await RenderSectionAsync("Scripts", required: false)
+}

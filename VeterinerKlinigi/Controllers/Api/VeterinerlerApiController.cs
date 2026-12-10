@@ -82,11 +82,8 @@ public class VeterinerlerApiController(ApplicationDbContext db, RandevuServisi r
                 detail: $"Tarih bugün ile {RandevuServisi.EnFazlaGunIleri} gün sonrası arasında olmalıdır.");
 
         // Hesaplama MVC sayfasıyla aynı servis metodunda yapılır.
-        var saatler = await randevular.UygunSaatleriGetirAsync(hizmet.Id, tarih.Value);
-        var hekimler = saatler
-            .GroupBy(s => new { s.VeterinerId, s.VeterinerAdi })
-            .Select(g => new UygunHekimDto(g.Key.VeterinerId, g.Key.VeterinerAdi,
-                g.Select(s => s.Baslangic.ToString("HH:mm")).ToList()))
+        var hekimler = (await randevular.UygunHekimleriGetirAsync(hizmet.Id, tarih.Value))
+            .Select(h => new UygunHekimDto(h.VeterinerId, h.VeterinerAdi, h.BosSaatler))
             .ToList();
 
         return Ok(new UygunHekimlerDto(hizmet.Id, hizmet.Ad, hizmet.SureDakika, tarih.Value, hekimler));

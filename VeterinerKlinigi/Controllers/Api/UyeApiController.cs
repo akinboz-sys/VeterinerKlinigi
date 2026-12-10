@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using VeterinerKlinigi.Models;
@@ -18,15 +17,13 @@ namespace VeterinerKlinigi.Controllers.Api;
 [Authorize(Roles = Roller.Uye)]
 public class UyeApiController(EvcilHayvanServisi hayvanlar, RandevuServisi randevular) : ControllerBase
 {
-    private string KullaniciId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-
     /// <summary>Bir evcil hayvanın aşı geçmişi, yaklaşan ve geciken aşıları.</summary>
     [HttpGet("evcilhayvanlar/{id:int}/asilar")]
     [ProducesResponseType<AsiTakvimiDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<AsiTakvimiDto>> AsiTakvimi(int id)
     {
-        var hayvan = await hayvanlar.SahibinHayvaniAsync(id, KullaniciId);
+        var hayvan = await hayvanlar.SahibinHayvaniAsync(id, User.KullaniciId());
         if (hayvan is null)
             return Problem(statusCode: 404, title: "Evcil hayvan bulunamadı.");
 
@@ -45,7 +42,7 @@ public class UyeApiController(EvcilHayvanServisi hayvanlar, RandevuServisi rande
     public async Task<ActionResult<List<RandevuDto>>> Randevularim(RandevuDurumu? durum, bool? yaklasan)
     {
         var simdi = DateTime.Now;
-        var liste = (await randevular.SahibinRandevulariAsync(KullaniciId))
+        var liste = (await randevular.SahibinRandevulariAsync(User.KullaniciId()))
             .Where(r => durum == null || r.Durum == durum)
             .Where(r => yaklasan != true || r.BaslangicZamani >= simdi)
             .OrderBy(r => r.BaslangicZamani)
@@ -59,7 +56,7 @@ public class UyeApiController(EvcilHayvanServisi hayvanlar, RandevuServisi rande
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<RandevuDto>> Randevu(int id)
     {
-        var randevu = (await randevular.SahibinRandevulariAsync(KullaniciId)).FirstOrDefault(r => r.Id == id);
+        var randevu = (await randevular.SahibinRandevulariAsync(User.KullaniciId())).FirstOrDefault(r => r.Id == id);
         return randevu is null
             ? Problem(statusCode: 404, title: "Randevu bulunamadı.")
             : Ok(RandevuDtosu(randevu));
@@ -76,14 +73,14 @@ public class UyeApiController(EvcilHayvanServisi hayvanlar, RandevuServisi rande
     {
         // [ApiController] eksik/hatalı alanlarda otomatik 400 (ValidationProblem) döndürür.
         var sonuc = await randevular.RandevuOlusturAsync(
-            KullaniciId, istek.EvcilHayvanId!.Value, istek.HizmetId!.Value, istek.VeterinerId!.Value,
+            User.KullaniciId(), istek.EvcilHayvanId!.Value, istek.HizmetId!.Value, istek.VeterinerId!.Value,
             istek.Baslangic!.Value, istek.Not);
 
         if (!sonuc.Basarili)
             return Problem(statusCode: 400, title: "Randevu oluşturulamadı.", detail: sonuc.HataMesaji);
 
         // Oluşan randevuyu ilişkileriyle birlikte tekrar okuyup DTO'ya çevir.
-        var olusan = (await randevular.SahibinRandevulariAsync(KullaniciId)).First(r => r.Id == sonuc.Deger!.Id);
+        var olusan = (await randevular.SahibinRandevulariAsync(User.KullaniciId())).First(r => r.Id == sonuc.Deger!.Id);
         return CreatedAtAction(nameof(Randevu), new { id = olusan.Id }, RandevuDtosu(olusan));
     }
 
@@ -95,7 +92,7 @@ public class UyeApiController(EvcilHayvanServisi hayvanlar, RandevuServisi rande
         r.EvcilHayvanId,
         r.EvcilHayvan?.Ad ?? string.Empty,
         r.Hizmet?.Ad ?? string.Empty,
-        $"{r.Veteriner?.Unvan} {r.Veteriner?.Kullanici?.AdSoyad}".Trim(),
+        r.Veteriner?.TamAd ?? string.Empty,
         r.BaslangicZamani,
         r.BitisZamani,
         r.SureDakika,

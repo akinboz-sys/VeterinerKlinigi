@@ -22,11 +22,12 @@ public class RandevuServisi(ApplicationDbContext db)
     // ---------------- Uygun saatler ----------------
 
     /// <summary>
-    /// Seçilen gün ve hizmet için boş olan hekim/saat listesi.
+    /// Seçilen gün ve hizmet için boş saati olan hekimler ve boş başlangıç saatleri ("09:00", "09:15" ...).
     /// Bir saat uygunsa: hekim o hizmeti veriyordur, başlangıç + hizmet süresi hekimin müsaitlik aralığına sığar,
     /// hekimin o aralıkta bekleyen/onaylı başka randevusu yoktur ve saat geçmişte değildir.
+    /// MVC sayfası (jQuery), REST API ve MCP aracı bu metodu kullanır.
     /// </summary>
-    public async Task<List<UygunSaat>> UygunSaatleriGetirAsync(int hizmetId, DateOnly tarih, int? veterinerId = null)
+    public async Task<List<UygunHekim>> UygunHekimleriGetirAsync(int hizmetId, DateOnly tarih)
     {
         var hizmet = await db.Hizmetler.AsNoTracking().FirstOrDefaultAsync(h => h.Id == hizmetId && h.Aktif);
         if (hizmet is null || !TarihAraliktaMi(tarih))
@@ -36,7 +37,6 @@ public class RandevuServisi(ApplicationDbContext db)
             .Include(v => v.Kullanici)
             .Include(v => v.MusaitlikSaatleri)
             .Where(v => v.Hizmetler.Any(h => h.Id == hizmetId))
-            .Where(v => veterinerId == null || v.Id == veterinerId)
             .ToListAsync();
 
         var gunBasi = tarih.ToDateTime(TimeOnly.MinValue);
@@ -52,10 +52,11 @@ public class RandevuServisi(ApplicationDbContext db)
             .ToListAsync();
 
         var simdi = DateTime.Now;
-        var sonuc = new List<UygunSaat>();
+        var sonuc = new List<UygunHekim>();
 
         foreach (var vet in veterinerler)
         {
+            var bosSaatler = new List<DateTime>();
             var vetDolu = doluSaatler.Where(d => d.VeterinerId == vet.Id).ToList();
             var aralikler = vet.MusaitlikSaatleri
                 .Where(m => m.Gun == tarih.DayOfWeek)
@@ -77,12 +78,16 @@ public class RandevuServisi(ApplicationDbContext db)
                     if (vetDolu.Any(d => d.BaslangicZamani < bitis && baslangic < d.BitisZamani))
                         continue;
 
-                    sonuc.Add(new UygunSaat(vet.Id, $"{vet.Unvan} {vet.Kullanici?.AdSoyad}".Trim(), baslangic, bitis));
+                    bosSaatler.Add(baslangic);
                 }
             }
+
+            if (bosSaatler.Count > 0)
+                sonuc.Add(new UygunHekim(vet.Id, vet.TamAd, bosSaatler.Order().Select(s => s.ToString("HH:mm")).ToList()));
         }
 
-        return sonuc.OrderBy(s => s.Baslangic).ThenBy(s => s.VeterinerAdi).ToList();
+        // En erken boş saati olan hekim önce listelenir.
+        return sonuc.OrderBy(h => h.BosSaatler[0]).ThenBy(h => h.VeterinerAdi).ToList();
     }
 
     // ---------------- Randevu oluşturma ----------------
@@ -111,7 +116,7 @@ public class RandevuServisi(ApplicationDbContext db)
         if (veteriner is null)
             return IslemSonucu<Randevu>.Hata("Hekim bulunamadı.");
 
-        var hekimAdi = $"{veteriner.Unvan} {veteriner.Kullanici?.AdSoyad}".Trim();
+        var hekimAdi = veteriner.TamAd;
         if (veteriner.Hizmetler.All(h => h.Id != hizmetId))
             return IslemSonucu<Randevu>.Hata($"{hekimAdi} '{hizmet.Ad}' hizmetini vermiyor.");
 
@@ -319,5 +324,5 @@ public class RandevuServisi(ApplicationDbContext db)
 /// <summary>İşlemi yapan kullanıcı: id ve admin olup olmadığı (yetki kontrolü için).</summary>
 public record KullaniciBilgisi(string Id, bool AdminMi);
 
-/// <summary>Uygun bir hekim/saat seçeneği.</summary>
-public record UygunSaat(int VeterinerId, string VeterinerAdi, DateTime Baslangic, DateTime Bitis);
+/// <summary>Seçilen gün ve hizmet için boş saati olan bir hekim ve boş başlangıç saatleri ("HH:mm").</summary>
+public record UygunHekim(int VeterinerId, string VeterinerAdi, List<string> BosSaatler);

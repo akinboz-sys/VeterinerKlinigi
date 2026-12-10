@@ -17,7 +17,7 @@
             <dt class="col-sm-4">Hizmet</dt>
             <dd class="col-sm-8">@r.Hizmet?.Ad</dd>
             <dt class="col-sm-4">Hekim</dt>
-            <dd class="col-sm-8 mb-0">@r.Veteriner?.Unvan @r.Veteriner?.Kullanici?.AdSoyad</dd>
+            <dd class="col-sm-8 mb-0">@r.Veteriner?.TamAd</dd>
         </dl>
 
         <form asp-action="Reddet" asp-route-id="@r.Id" asp-route-donusAdresi="@donusAdresi" method="post">

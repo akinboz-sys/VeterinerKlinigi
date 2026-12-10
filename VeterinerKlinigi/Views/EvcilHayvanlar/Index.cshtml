@@ -20,7 +20,7 @@
 <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
     @foreach (var hayvan in Model)
     {
-        var takvim = VeterinerKlinigi.Services.EvcilHayvanServisi.AsiTakvimiOlustur(hayvan, bugun);
+        var takvim = EvcilHayvanServisi.AsiTakvimiOlustur(hayvan, bugun);
         var siradaki = takvim.Yaklasan.FirstOrDefault();
         <div class="col">
             <div class="card h-100 shadow-sm">
@@ -28,7 +28,7 @@
                 <div class="card-body">
                     <h2 class="h5 card-title mb-1">@hayvan.Ad</h2>
                     <p class="text-muted small mb-2">
-                        @Html.DisplayFor(_ => hayvan.Tur)@(string.IsNullOrEmpty(hayvan.Irk) ? "" : $" · {hayvan.Irk}")
+                        @hayvan.Tur.Ad()@(string.IsNullOrEmpty(hayvan.Irk) ? "" : $" · {hayvan.Irk}")
                         · @hayvan.YasMetni · @hayvan.Kilo.ToString("0.##") kg
                     </p>
                     @if (takvim.Geciken.Count > 0)

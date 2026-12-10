@@ -68,7 +68,7 @@
             @foreach (var vet in Model.Veterinerler)
             {
                 <div class="list-group-item">
-                    <div class="fw-semibold">@vet.Unvan @vet.Kullanici?.AdSoyad</div>
+                    <div class="fw-semibold">@vet.TamAd</div>
                     <div class="small">
                         @foreach (var uzmanlik in vet.Uzmanliklar.OrderBy(u => u.Ad))
                         {

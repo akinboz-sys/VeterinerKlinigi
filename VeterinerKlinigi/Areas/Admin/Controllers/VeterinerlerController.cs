@@ -66,7 +66,7 @@ public class VeterinerlerController(
         var sonuc = await kullaniciYoneticisi.CreateAsync(kullanici, model.Sifre!);
         if (!sonuc.Succeeded)
         {
-            IdentityHatalariniEkle(sonuc);
+            ModelState.IdentityHatalariniEkle(sonuc);
             await SecenekleriDoldurAsync(model);
             return View(model);
         }
@@ -149,7 +149,7 @@ public class VeterinerlerController(
 
         if (!sonuc.Succeeded)
         {
-            IdentityHatalariniEkle(sonuc);
+            ModelState.IdentityHatalariniEkle(sonuc);
             await SecenekleriDoldurAsync(model);
             return View(model);
         }
@@ -345,10 +345,4 @@ public class VeterinerlerController(
 
     private Task<List<Hizmet>> SeciliHizmetlerAsync(VeterinerFormViewModel model) =>
         db.Hizmetler.Where(h => model.SeciliHizmetIdleri.Contains(h.Id)).ToListAsync();
-
-    private void IdentityHatalariniEkle(IdentityResult sonuc)
-    {
-        foreach (var hata in sonuc.Errors.Where(h => h.Code != nameof(IdentityErrorDescriber.DuplicateUserName)))
-            ModelState.AddModelError(string.Empty, hata.Description);
-    }
 }

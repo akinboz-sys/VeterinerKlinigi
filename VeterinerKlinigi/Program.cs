@@ -65,7 +65,7 @@ builder.Services.AddMcpServer(options =>
     .WithHttpTransport(options => options.Stateless = true)
     .WithTools<VeterinerMcpAraclari>(new JsonSerializerOptions(McpJsonUtilities.DefaultOptions)
     {
-        // Araç cevapları HTML'e gömülmez; Türkçe karakterler ve tırnaklar kaçış dizisi (ç, ') olmadan yazılsın.
+        // Araç cevapları HTML içinde gösterilmez; Türkçe karakterler ve tırnaklar kaçış dizisine çevrilmeden yazılsın.
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     });
 
@@ -76,21 +76,23 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/Hesap/ErisimEngellendi";
 
     // REST API (/api/...) isteklerinde giriş sayfasına yönlendirmek yerine doğru HTTP kodu döner:
-    // giriş yapılmamışsa 401, yetkisi yoksa 403.
-    options.Events.OnRedirectToLogin = baglam => ApiIstegiMi(baglam.Request)
-        ? DurumKoduYaz(baglam.Response, StatusCodes.Status401Unauthorized)
-        : VarsayilanYonlendirme(baglam);
-    options.Events.OnRedirectToAccessDenied = baglam => ApiIstegiMi(baglam.Request)
-        ? DurumKoduYaz(baglam.Response, StatusCodes.Status403Forbidden)
-        : VarsayilanYonlendirme(baglam);
-
-    static bool ApiIstegiMi(HttpRequest istek) => istek.Path.StartsWithSegments("/api");
-    static Task DurumKoduYaz(HttpResponse cevap, int kod) { cevap.StatusCode = kod; return Task.CompletedTask; }
-    static Task VarsayilanYonlendirme(Microsoft.AspNetCore.Authentication.RedirectContext<Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions> baglam)
+    // giriş yapılmamışsa 401, yetkisi yoksa 403. Diğer sayfalarda normal yönlendirme yapılır.
+    options.Events.OnRedirectToLogin = baglam =>
     {
-        baglam.Response.Redirect(baglam.RedirectUri);
+        if (baglam.Request.Path.StartsWithSegments("/api"))
+            baglam.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        else
+            baglam.Response.Redirect(baglam.RedirectUri);
         return Task.CompletedTask;
-    }
+    };
+    options.Events.OnRedirectToAccessDenied = baglam =>
+    {
+        if (baglam.Request.Path.StartsWithSegments("/api"))
+            baglam.Response.StatusCode = StatusCodes.Status403Forbidden;
+        else
+            baglam.Response.Redirect(baglam.RedirectUri);
+        return Task.CompletedTask;
+    };
 });
 
 builder.Services.AddControllersWithViews(options =>

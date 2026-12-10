@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using VeterinerKlinigi.Models;
@@ -14,17 +13,15 @@ namespace VeterinerKlinigi.Controllers;
 [Authorize(Roles = Roller.Uye)]
 public class EvcilHayvanlarController(EvcilHayvanServisi servis, FotografServisi fotograflar) : Controller
 {
-    private string KullaniciId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-
     public async Task<IActionResult> Index()
     {
-        var hayvanlar = await servis.SahibinHayvanlariAsync(KullaniciId);
+        var hayvanlar = await servis.SahibinHayvanlariAsync(User.KullaniciId());
         return View(hayvanlar);
     }
 
     public async Task<IActionResult> Detay(int id)
     {
-        var hayvan = await servis.SahibinHayvaniAsync(id, KullaniciId);
+        var hayvan = await servis.SahibinHayvaniAsync(id, User.KullaniciId());
         if (hayvan is null)
             return NotFound();
 
@@ -50,7 +47,7 @@ public class EvcilHayvanlarController(EvcilHayvanServisi servis, FotografServisi
         if (model.Fotograf is not null)
             hayvan.FotografYolu = await fotograflar.KaydetAsync(model.Fotograf);
 
-        await servis.EkleAsync(hayvan, KullaniciId);
+        await servis.EkleAsync(hayvan, User.KullaniciId());
 
         TempData["Mesaj"] = $"{hayvan.Ad} kaydedildi.";
         return RedirectToAction(nameof(Detay), new { id = hayvan.Id });
@@ -59,7 +56,7 @@ public class EvcilHayvanlarController(EvcilHayvanServisi servis, FotografServisi
     [HttpGet]
     public async Task<IActionResult> Duzenle(int id)
     {
-        var hayvan = await servis.SahibinHayvaniAsync(id, KullaniciId);
+        var hayvan = await servis.SahibinHayvaniAsync(id, User.KullaniciId());
         if (hayvan is null)
             return NotFound();
 
@@ -80,7 +77,7 @@ public class EvcilHayvanlarController(EvcilHayvanServisi servis, FotografServisi
     [RequestSizeLimit(5 * 1024 * 1024)]
     public async Task<IActionResult> Duzenle(int id, EvcilHayvanFormViewModel model)
     {
-        var mevcut = await servis.SahibinHayvaniAsync(id, KullaniciId);
+        var mevcut = await servis.SahibinHayvaniAsync(id, User.KullaniciId());
         if (mevcut is null)
             return NotFound();
 
@@ -99,7 +96,7 @@ public class EvcilHayvanlarController(EvcilHayvanServisi servis, FotografServisi
             yeni.FotografYolu = model.Fotograf is not null ? await fotograflar.KaydetAsync(model.Fotograf) : null;
         }
 
-        await servis.GuncelleAsync(id, KullaniciId, yeni);
+        await servis.GuncelleAsync(id, User.KullaniciId(), yeni);
 
         TempData["Mesaj"] = $"{yeni.Ad} bilgileri güncellendi.";
         return RedirectToAction(nameof(Detay), new { id });
@@ -108,7 +105,7 @@ public class EvcilHayvanlarController(EvcilHayvanServisi servis, FotografServisi
     [HttpGet]
     public async Task<IActionResult> Sil(int id)
     {
-        var hayvan = await servis.SahibinHayvaniAsync(id, KullaniciId);
+        var hayvan = await servis.SahibinHayvaniAsync(id, User.KullaniciId());
         return hayvan is null ? NotFound() : View(hayvan);
     }
 
@@ -116,12 +113,12 @@ public class EvcilHayvanlarController(EvcilHayvanServisi servis, FotografServisi
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SilOnay(int id)
     {
-        var hayvan = await servis.SahibinHayvaniAsync(id, KullaniciId);
+        var hayvan = await servis.SahibinHayvaniAsync(id, User.KullaniciId());
         if (hayvan is null)
             return NotFound();
 
         var fotograf = hayvan.FotografYolu;
-        var sonuc = await servis.SilAsync(id, KullaniciId);
+        var sonuc = await servis.SilAsync(id, User.KullaniciId());
         if (!sonuc.Basarili)
         {
             TempData["Hata"] = sonuc.HataMesaji;

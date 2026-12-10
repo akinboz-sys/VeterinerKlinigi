@@ -56,9 +56,7 @@ public class HesapController(
         var sonuc = await kullaniciYoneticisi.CreateAsync(kullanici, model.Sifre);
         if (!sonuc.Succeeded)
         {
-            // Kullanıcı adı = e-posta olduğu için "kullanıcı adı alınmış" hatası, e-posta hatasının tekrarıdır.
-            foreach (var hata in sonuc.Errors.Where(h => h.Code != nameof(IdentityErrorDescriber.DuplicateUserName)))
-                ModelState.AddModelError(string.Empty, hata.Description);
+            ModelState.IdentityHatalariniEkle(sonuc);
             return View(model);
         }
 

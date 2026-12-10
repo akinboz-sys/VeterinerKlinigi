@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using VeterinerKlinigi.Models;
@@ -17,7 +16,7 @@ public abstract class RandevuYonetimiControllerBase(RandevuServisi randevular) :
     protected RandevuServisi Randevular => randevular;
 
     protected KullaniciBilgisi Kullanici =>
-        new(User.FindFirstValue(ClaimTypes.NameIdentifier)!, User.IsInRole(Roller.Admin));
+        new(User.KullaniciId(), User.IsInRole(Roller.Admin));
 
     [HttpPost]
     [ValidateAntiForgeryToken]

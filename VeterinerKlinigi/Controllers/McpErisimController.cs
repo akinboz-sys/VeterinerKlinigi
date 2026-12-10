@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -11,11 +10,9 @@ namespace VeterinerKlinigi.Controllers;
 [Authorize(Roles = Roller.Uye)]
 public class McpErisimController(McpAnahtarServisi anahtarlar, UserManager<ApplicationUser> kullanicilar) : Controller
 {
-    private string KullaniciId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-
     public async Task<IActionResult> Index()
     {
-        var kullanici = await kullanicilar.FindByIdAsync(KullaniciId);
+        var kullanici = await kullanicilar.FindByIdAsync(User.KullaniciId());
         ViewBag.AnahtarVar = kullanici?.McpAnahtarOzeti is not null;
         ViewBag.OlusturmaTarihi = kullanici?.McpAnahtarOlusturma;
         ViewBag.McpAdresi = $"{Request.Scheme}://{Request.Host}/mcp";
@@ -28,7 +25,7 @@ public class McpErisimController(McpAnahtarServisi anahtarlar, UserManager<Appli
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Olustur()
     {
-        TempData["YeniAnahtar"] = await anahtarlar.YeniAnahtarOlusturAsync(KullaniciId);
+        TempData["YeniAnahtar"] = await anahtarlar.YeniAnahtarOlusturAsync(User.KullaniciId());
         return RedirectToAction(nameof(Index));
     }
 
@@ -36,7 +33,7 @@ public class McpErisimController(McpAnahtarServisi anahtarlar, UserManager<Appli
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Iptal()
     {
-        await anahtarlar.IptalEtAsync(KullaniciId);
+        await anahtarlar.IptalEtAsync(User.KullaniciId());
         TempData["Mesaj"] = "MCP erişim anahtarı iptal edildi. Bağlı istemciler artık veri alamaz.";
         return RedirectToAction(nameof(Index));
     }
