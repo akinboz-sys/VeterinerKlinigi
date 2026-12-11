@@ -21,7 +21,9 @@ public class PanelController(ApplicationDbContext db, UserManager<ApplicationUse
             VeterinerSayisi = await db.Veterinerler.CountAsync(),
             UyeSayisi = (await kullaniciYoneticisi.GetUsersInRoleAsync(Roller.Uye)).Count,
             EvcilHayvanSayisi = await db.EvcilHayvanlar.CountAsync(),
-            BekleyenRandevuSayisi = await db.Randevular.CountAsync(r => r.Durum == RandevuDurumu.Bekliyor),
+            // Saati geçmiş bekleyen talepler artık onaylanamayacağı için sayılmaz.
+            BekleyenRandevuSayisi = await db.Randevular.CountAsync(r =>
+                r.Durum == RandevuDurumu.Bekliyor && r.BaslangicZamani > DateTime.Now),
             BugunkuRandevuSayisi = await db.Randevular.CountAsync(r =>
                 r.BaslangicZamani >= bugun && r.BaslangicZamani < yarin &&
                 (r.Durum == RandevuDurumu.Onaylandi || r.Durum == RandevuDurumu.Bekliyor))

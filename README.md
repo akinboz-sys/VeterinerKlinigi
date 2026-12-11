@@ -9,27 +9,38 @@ Sakarya Üniversitesi — Web Programlama Dersi Proje Ödevi (2026-2027 Güz)
 
 ## Proje Hakkında
 
-Bu proje, ASP.NET Core MVC ile geliştirilen bir **Veteriner Kliniği Randevu ve Hasta Takip Sistemi**dir.
-Sistem; kliniğin sunduğu hizmetleri (muayene, aşı, kısırlaştırma, diş temizliği, tıraş ve bakım vb.),
-veteriner hekimlerin uzmanlık alanlarını ve müsaitlik saatlerini, evcil hayvanların muayene ve aşı
-geçmişini ve hayvan sahiplerinin randevularını yönetir.
+Bu proje, ASP.NET Core MVC ile geliştirilmiş bir **Veteriner Kliniği Randevu ve Hasta Takip Sistemi**dir.
+Kliniğin sunduğu hizmetleri, veteriner hekimlerin uzmanlık alanlarını ve çalışma saatlerini, evcil hayvanların
+aşı ve muayene geçmişini ve hayvan sahiplerinin randevularını yönetir. Ayrıca bir **REST API** ve bir yapay zekâ
+asistanının araç olarak çağırabileceği bir **MCP sunucusu** içerir.
 
-Planlanan başlıca özellikler:
+| Rol | Yapabildikleri |
+|-----|----------------|
+| **Üye** (hayvan sahibi) | Üye olur; evcil hayvanlarını (fotoğrafıyla) ve aşı kayıtlarını yönetir; boş saatleri görüp randevu alır, iptal eder; red nedenini ve muayene notunu görür; MCP erişim anahtarı oluşturur |
+| **Veteriner** | Yalnızca kendi randevularını görür; onaylar veya reddeder; saati gelen randevuya muayene notu girip randevuyu tamamlar |
+| **Admin** | Klinik bilgileri, hizmetler, uzmanlık alanları ve hekimler (hesap, uzmanlık, verdiği hizmetler, müsaitlik saatleri) için CRUD; tüm randevuları filtreleyip onaylar/reddeder; özet sayılar |
 
-- **Hizmet ve hekim yönetimi:** Hizmetlerin süre/ücret bilgileri, hekimlerin uzmanlık alanları ve müsaitlik saatleri
-- **Hayvan sahibi ve evcil hayvan:** Üyelik, birden fazla evcil hayvan kaydı, aşı kayıtları ve muayene notları
-- **Randevu sistemi:** Hekim müsaitliği ve hizmet süresi dikkate alınarak çakışma kontrolü; "Bekliyor → Onaylandı / Reddedildi" onay akışı
-- **REST API:** LINQ ile filtreleme yapan, DTO döndüren raporlama uçları
-- **MCP sunucusu:** Bir yapay zekâ asistanının çağırabileceği araçlar (`uygun_saatler`, `asi_takvimi`, `randevu_olustur`)
-- **Rol bazlı yetkilendirme:** Admin, Veteriner ve Üye rolleri (ASP.NET Core Identity)
+### Randevu kuralları
+
+Randevu **"Bekliyor"** durumunda oluşur; hekim veya admin onaylar ya da (neden yazarak) reddeder. Bir saat ancak şu
+koşulların hepsi sağlanırsa uygundur (`Services/RandevuServisi.cs`):
+
+1. Hekim seçilen hizmeti veriyordur ve hizmet aktiftir.
+2. Başlangıç + **hizmet süresi** hekimin o günkü müsaitlik aralığına sığar (müsaitlik aralıkları da klinik saatleri içindedir).
+3. Hekimin bu aralıkla çakışan bekleyen/onaylı başka randevusu yoktur (iki aralık çakışır: `A.başlangıç < B.bitiş` ve `B.başlangıç < A.bitiş`).
+4. Aynı hayvanın aynı saatte başka randevusu yoktur; saat geçmişte değildir ve en fazla 60 gün sonrasıdır.
+
+Uygun değilse randevu oluşmaz ve neden açıkça yazılır (ör. _"Vet. Hekim Elif Yılmaz 10:00–10:30 arasında başka bir
+randevuda. 'Genel Muayene' 30 dakika sürdüğü için 09:45–10:15 aralığı bu randevuyla çakışıyor."_). Süre ve ücret
+randevu anındaki hizmet bilgisinden kopyalanır; hizmetin fiyatı sonradan değişse de geçmiş randevular etkilenmez.
 
 ## Kullanılan Teknolojiler
 
 - ASP.NET Core MVC (.NET 10), C#
-- Entity Framework Core (Code First, Migration), LINQ
-- ASP.NET Core Identity
+- Entity Framework Core (Code First, Migration), LINQ — veritabanı: SQLite
+- ASP.NET Core Identity (roller: Admin, Veteriner, Uye)
 - ModelContextProtocol.AspNetCore (MCP C# SDK)
-- Bootstrap 5, HTML5, CSS3, JavaScript, jQuery
+- Bootstrap 5, HTML5, CSS3, JavaScript, jQuery (jQuery Validation ile istemci tarafı doğrulama)
 
 ## Çalıştırma
 
@@ -40,7 +51,9 @@ cd VeterinerKlinigi
 dotnet run
 ```
 
-Uygulama ilk açılışta SQLite veritabanını (`veteriner.db`) oluşturur, rolleri ve örnek verileri ekler.
+Uygulama `http://localhost:5026` adresinde açılır. İlk açılışta SQLite veritabanını (`veteriner.db`) migration'larla
+oluşturur; rolleri, admin hesabını ve örnek verileri (klinik, 5 hizmet, 2 hekim, 1 üye ve 2 evcil hayvan) ekler.
+Bağlantı dizesinde parola yoktur; depoda gizli bilgi bulunmaz.
 
 ### Deneme Hesapları
 
@@ -51,9 +64,159 @@ Uygulama ilk açılışta SQLite veritabanını (`veteriner.db`) oluşturur, rol
 | Veteriner | can.kaya@vetklinik.com | sau |
 | Üye | ayse.demir@ornek.com | sau |
 
+## Proje Yapısı
+
+```
+VeterinerKlinigi/
+├── Areas/Admin/          Admin paneli (Panel, Randevular, Hizmetler, Veterinerler, Uzmanliklar, Klinik)
+├── Controllers/          Üye ve veteriner sayfaları (EvcilHayvanlar, AsiKayitlari, Randevular, VeterinerPaneli, Hesap, McpErisim)
+│   └── Api/              REST API (VeterinerlerApi, UyeApi, RaporlarApi)
+├── Services/             İş kuralları — MVC, REST API ve MCP aynı servisleri kullanır
+├── Mcp/                  MCP araçları ve erişim anahtarı doğrulaması
+├── Data/                 DbContext, migration'lar, örnek veri, Türkçe Identity mesajları
+├── Models/               Varlıklar (entity), ViewModel'ler, API DTO'ları
+├── Views/                Razor sayfaları (Bootstrap 5)
+└── wwwroot/js/dogrulama-tr.js   Türkçe istemci doğrulaması (virgüllü ondalık, tarih sınırları)
+```
+
 ## Rapor
 
-_Proje geliştikçe bu bölüme veritabanı modeli (ER diyagramı) ve ekran görüntüleri eklenecektir._
+### Veritabanı Modeli (ER Diyagramı)
+
+```mermaid
+erDiagram
+    AspNetUsers ||--o| Veterinerler : "hekim hesabı"
+    AspNetUsers ||--o{ EvcilHayvanlar : "sahibi"
+    AspNetUsers ||--o{ AspNetUserRoles : ""
+    AspNetRoles ||--o{ AspNetUserRoles : ""
+    Veterinerler ||--o{ MusaitlikSaatleri : "çalışma saatleri"
+    Veterinerler ||--o{ VeterinerUzmanliklari : ""
+    Uzmanliklar ||--o{ VeterinerUzmanliklari : ""
+    Veterinerler ||--o{ VeterinerHizmetleri : "verebildiği"
+    Hizmetler ||--o{ VeterinerHizmetleri : ""
+    EvcilHayvanlar ||--o{ AsiKayitlari : "aşıları"
+    EvcilHayvanlar ||--o{ Randevular : ""
+    Veterinerler ||--o{ Randevular : ""
+    Hizmetler ||--o{ Randevular : ""
+
+    AspNetUsers {
+        string Id PK
+        string AdSoyad
+        string Email
+        string PhoneNumber
+        string McpAnahtarOzeti "SHA-256, benzersiz"
+        datetime McpAnahtarOlusturma
+    }
+    AspNetRoles {
+        string Id PK
+        string Name "Admin, Veteriner, Uye"
+    }
+    AspNetUserRoles {
+        string UserId PK, FK
+        string RoleId PK, FK
+    }
+    Klinikler {
+        int Id PK
+        string Ad
+        string Adres
+        string Telefon
+        time AcilisSaati
+        time KapanisSaati
+    }
+    Hizmetler {
+        int Id PK
+        string Ad
+        string Aciklama
+        int SureDakika
+        decimal Ucret
+        bool Aktif
+    }
+    Uzmanliklar {
+        int Id PK
+        string Ad "benzersiz"
+    }
+    Veterinerler {
+        int Id PK
+        string KullaniciId FK "benzersiz"
+        string Unvan
+        string Biyografi
+    }
+    VeterinerUzmanliklari {
+        int VeterinerlerId PK, FK
+        int UzmanliklarId PK, FK
+    }
+    VeterinerHizmetleri {
+        int VeterinerlerId PK, FK
+        int HizmetlerId PK, FK
+    }
+    MusaitlikSaatleri {
+        int Id PK
+        int VeterinerId FK
+        int Gun "DayOfWeek"
+        time BaslangicSaati
+        time BitisSaati
+    }
+    EvcilHayvanlar {
+        int Id PK
+        string SahipId FK
+        string Ad
+        string Tur
+        string Irk
+        date DogumTarihi
+        decimal Kilo
+        string FotografYolu
+    }
+    AsiKayitlari {
+        int Id PK
+        int EvcilHayvanId FK
+        string AsiAdi
+        date YapildigiTarih
+        date SonrakiDozTarihi
+        string Notlar
+    }
+    Randevular {
+        int Id PK
+        int EvcilHayvanId FK
+        int VeterinerId FK
+        int HizmetId FK
+        datetime BaslangicZamani
+        datetime BitisZamani
+        int SureDakika "randevu anındaki"
+        decimal Ucret "randevu anındaki"
+        string Durum "Bekliyor, Onaylandi, Reddedildi, Tamamlandi, IptalEdildi"
+        string SahipNotu
+        string MuayeneNotu
+        string RedNedeni
+        datetime OlusturmaZamani
+    }
+```
+
+- **Çoka çok ilişkiler:** Hekim ↔ uzmanlık (`VeterinerUzmanliklari`) ve hekim ↔ verebildiği hizmet (`VeterinerHizmetleri`).
+- **Bire bir:** Her veteriner kaydı bir kullanıcı hesabına bağlıdır; hekim bu hesapla giriş yapar.
+- **Silme kuralları:** Randevusu olan hekim veya hizmet silinemez (`Restrict`); hizmet pasif yapılabilir.
+  Evcil hayvan silinirse aşı kayıtları ve randevuları da silinir (`Cascade`), ancak yaklaşan randevusu olan hayvan silinemez.
+- Enum'lar (tür, durum) okunabilir olsun diye metin olarak saklanır. Çakışma sorgusu için `(VeterinerId, BaslangicZamani)` indeksi vardır.
+
+### Yetkilendirme ve Doğrulama
+
+- **Rol bazlı yetki:** `[Authorize(Roles = ...)]` — Admin paneli yalnızca Admin, veteriner paneli yalnızca Veteriner,
+  evcil hayvan/randevu sayfaları yalnızca Üye rolüne açıktır. Yetkisiz kullanıcı "Erişim Engellendi" sayfasını görür.
+- **Kayıt düzeyinde yetki:** Servisler her sorguyu giriş yapan kullanıcının id'si ile filtreler. Bir üye adres çubuğunda
+  id değiştirerek başka bir üyenin hayvanını, aşı kaydını veya randevusunu açamaz (404 döner). Hekim de yalnızca kendi
+  randevularını onaylayabilir.
+- **Doğrulama:** Hem sunucu (DataAnnotations, `IValidatableObject`, servis kuralları) hem istemci tarafında (jQuery
+  Validation, Türkçe mesajlar) yapılır. Ör. kapanış saati açılıştan sonra olmalı, sonraki aşı dozu yapılış tarihinden
+  sonra olmalı, doğum tarihi ileri bir tarih olamaz, fotoğraf yalnızca JPG/PNG/WEBP ve en fazla 2 MB olabilir.
+
+### Ekran Görüntüleri
+
+| | |
+|---|---|
+| **Ana sayfa** ![Ana sayfa](docs/ekran-goruntuleri/01-ana-sayfa.png) | **Randevu alma: boş hekim ve saatler (jQuery)** ![Randevu al](docs/ekran-goruntuleri/02-randevu-al.png) |
+| **Evcil hayvan detayı ve aşı takvimi** ![Aşı takvimi](docs/ekran-goruntuleri/03-evcil-hayvan-asi-takvimi.png) | **Randevularım: durumlar, red nedeni** ![Randevularım](docs/ekran-goruntuleri/04-randevularim.png) |
+| **Veteriner paneli: onay bekleyenler** ![Veteriner paneli](docs/ekran-goruntuleri/06-veteriner-paneli.png) | **Muayene notu ve önceki muayeneler** ![Muayene](docs/ekran-goruntuleri/07-muayene-notu.png) |
+| **Admin paneli: özet** ![Admin özet](docs/ekran-goruntuleri/08-admin-ozet.png) | **Admin: randevular ve filtreler** ![Admin randevular](docs/ekran-goruntuleri/09-admin-randevular.png) |
+| **Admin: hekim müsaitlik saatleri** ![Müsaitlik](docs/ekran-goruntuleri/10-admin-musaitlik.png) | **Üye: MCP erişim anahtarı** ![MCP erişimi](docs/ekran-goruntuleri/05-mcp-erisimi.png) |
 
 ### REST API
 

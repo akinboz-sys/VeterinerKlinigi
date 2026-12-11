@@ -40,7 +40,13 @@
                     </td>
                     <td>
                         <div>@r.EvcilHayvan?.Ad <span class="small text-muted">(@r.EvcilHayvan?.Tur.Ad())</span></div>
-                        <div class="small text-muted">@r.EvcilHayvan?.Sahip?.AdSoyad · @r.EvcilHayvan?.Sahip?.PhoneNumber</div>
+                        <div class="small text-muted">
+                            @r.EvcilHayvan?.Sahip?.AdSoyad
+                            @if (!string.IsNullOrEmpty(r.EvcilHayvan?.Sahip?.PhoneNumber))
+                            {
+                                <span>· @r.EvcilHayvan.Sahip.PhoneNumber</span>
+                            }
+                        </div>
                     </td>
                     <td>
                         @r.Hizmet?.Ad
