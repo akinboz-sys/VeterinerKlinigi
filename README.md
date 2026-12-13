@@ -18,7 +18,8 @@ asistanının araç olarak çağırabileceği bir **MCP sunucusu** içerir.
 |-----|----------------|
 | **Üye** (hayvan sahibi) | Üye olur; evcil hayvanlarını (fotoğrafıyla) ve aşı kayıtlarını yönetir; boş saatleri görüp randevu alır, iptal eder; red nedenini ve muayene notunu görür; MCP erişim anahtarı oluşturur |
 | **Veteriner** | Yalnızca kendi randevularını görür; onaylar veya reddeder; saati gelen randevuya muayene notu girip randevuyu tamamlar |
-| **Admin** | Klinik bilgileri, hizmetler, uzmanlık alanları ve hekimler (hesap, uzmanlık, verdiği hizmetler, müsaitlik saatleri) için CRUD; tüm randevuları filtreleyip onaylar/reddeder; özet sayılar |
+| **Admin** | Klinik bilgileri, hizmetler, uzmanlık alanları ve hekimler (hesap, uzmanlık, verdiği hizmetler, müsaitlik saatleri) için CRUD; tüm randevuları filtreleyip onaylar/reddeder; özet sayılar; hizmet türüne göre randevu ve ciro raporu |
+| **Ziyaretçi** | Ana sayfada hizmetleri ve hekimleri görür; "Hekimlerimiz" sayfasında hekimleri uzmanlık, hizmet ve çalışma gününe göre filtreler |
 
 ### Randevu kuralları
 
@@ -33,6 +34,10 @@ koşulların hepsi sağlanırsa uygundur (`Services/RandevuServisi.cs`):
 Uygun değilse randevu oluşmaz ve neden açıkça yazılır (ör. _"Vet. Hekim Elif Yılmaz 10:00–10:30 arasında başka bir
 randevuda. 'Genel Muayene' 30 dakika sürdüğü için 09:45–10:15 aralığı bu randevuyla çakışıyor."_). Süre ve ücret
 randevu anındaki hizmet bilgisinden kopyalanır; hizmetin fiyatı sonradan değişse de geçmiş randevular etkilenmez.
+
+Saati geldiği hâlde onaylanmamış talepler, uygulama içinde 5 dakikada bir çalışan bir arka plan görevi
+(`Services/ZamanAsimiGorevi.cs`, `BackgroundService`) tarafından **"Zaman Aşımı"** durumuna çekilir; böylece listelerde
+süresi geçmiş "Bekliyor" talepler kalmaz ve raporlara dahil edilmez.
 
 ## Kullanılan Teknolojiler
 
@@ -71,7 +76,7 @@ VeterinerKlinigi/
 ├── Areas/Admin/          Admin paneli (Panel, Randevular, Hizmetler, Veterinerler, Uzmanliklar, Klinik)
 ├── Controllers/          Üye ve veteriner sayfaları (EvcilHayvanlar, AsiKayitlari, Randevular, VeterinerPaneli, Hesap, McpErisim)
 │   └── Api/              REST API (VeterinerlerApi, UyeApi, RaporlarApi)
-├── Services/             İş kuralları — MVC, REST API ve MCP aynı servisleri kullanır
+├── Services/             İş kuralları — MVC, REST API ve MCP aynı servisleri kullanır; zaman aşımı arka plan görevi
 ├── Mcp/                  MCP araçları ve erişim anahtarı doğrulaması
 ├── Data/                 DbContext, migration'lar, örnek veri, Türkçe Identity mesajları
 ├── Models/               Varlıklar (entity), ViewModel'ler, API DTO'ları
@@ -183,7 +188,7 @@ erDiagram
         datetime BitisZamani
         int SureDakika "randevu anındaki"
         decimal Ucret "randevu anındaki"
-        string Durum "Bekliyor, Onaylandi, Reddedildi, Tamamlandi, IptalEdildi"
+        string Durum "Bekliyor, Onaylandi, Reddedildi, Tamamlandi, IptalEdildi, ZamanAsimi"
         string SahipNotu
         string MuayeneNotu
         string RedNedeni
@@ -217,6 +222,7 @@ erDiagram
 | **Veteriner paneli: onay bekleyenler** ![Veteriner paneli](docs/ekran-goruntuleri/06-veteriner-paneli.png) | **Muayene notu ve önceki muayeneler** ![Muayene](docs/ekran-goruntuleri/07-muayene-notu.png) |
 | **Admin paneli: özet** ![Admin özet](docs/ekran-goruntuleri/08-admin-ozet.png) | **Admin: randevular ve filtreler** ![Admin randevular](docs/ekran-goruntuleri/09-admin-randevular.png) |
 | **Admin: hekim müsaitlik saatleri** ![Müsaitlik](docs/ekran-goruntuleri/10-admin-musaitlik.png) | **Üye: MCP erişim anahtarı** ![MCP erişimi](docs/ekran-goruntuleri/05-mcp-erisimi.png) |
+| **Admin: ciro raporu (veriler REST API'den)** ![Rapor](docs/ekran-goruntuleri/12-admin-rapor.png) | **Hekimlerimiz: filtreler (veriler REST API'den)** ![Hekimlerimiz](docs/ekran-goruntuleri/11-hekimlerimiz.png) |
 
 ### REST API
 
@@ -224,6 +230,12 @@ API, veritabanı tablolarını (entity) değil **DTO**'ları döndürür (`Model
 Filtrelemeler LINQ ile yapılır; iş kuralları (uygun saat hesabı, çakışma kontrolü) MVC sayfalarıyla
 aynı servis katmanındadır (`Services/RandevuServisi.cs`, `Services/EvcilHayvanServisi.cs`).
 Hatalar `application/problem+json` biçiminde döner. Örnek istekler: [`VeterinerKlinigi/VeterinerKlinigi.http`](VeterinerKlinigi/VeterinerKlinigi.http)
+
+**API'yi kullanan sayfalar** (veriler tarayıcıda jQuery ile API'den alınır):
+
+- **Hekimlerimiz** (`/Hekimler`): `GET /api/veterinerler` — uzmanlık, hizmet ve gün filtreleri LINQ ile API tarafında uygulanır.
+- **Admin → Raporlar** (`/Admin/Raporlar`): `GET /api/raporlar/hizmet-ciro` — tarih aralığına göre hizmet bazında randevu sayısı ve ciro; hatalı aralıkta API'nin 400 cevabı sayfada gösterilir.
+- **Randevu Al** (`/Randevular/Al`): seçilen hizmet ve gün için boş hekim/saatler aynı servis metoduyla JSON olarak alınır.
 
 | Yöntem | Uç | Yetki | Açıklama | Durum kodları |
 |--------|----|-------|----------|---------------|

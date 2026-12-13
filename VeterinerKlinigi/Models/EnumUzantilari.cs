@@ -16,6 +16,7 @@ public static class EnumUzantilari
         RandevuDurumu.Onaylandi => "text-bg-success",
         RandevuDurumu.Reddedildi => "text-bg-danger",
         RandevuDurumu.Tamamlandi => "text-bg-primary",
+        RandevuDurumu.ZamanAsimi => "text-bg-dark",
         _ => "text-bg-secondary"
     };
 }

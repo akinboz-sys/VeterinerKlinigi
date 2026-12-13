@@ -16,7 +16,7 @@ public class RaporlarApiController(ApplicationDbContext db) : ControllerBase
 {
     /// <summary>
     /// Hizmet türüne göre randevu sayısı ve ciro.
-    /// Randevu sayısı: iptal edilen ve reddedilenler hariç tüm randevular.
+    /// Randevu sayısı: iptal edilen, reddedilen ve zaman aşımına uğrayanlar hariç tüm randevular.
     /// Ciro: yalnızca tamamlanan randevuların ücret toplamı.
     /// Tarih verilmezse içinde bulunulan ay raporlanır.
     /// </summary>
@@ -38,7 +38,7 @@ public class RaporlarApiController(ApplicationDbContext db) : ControllerBase
         // 1) Filtreleme veritabanında (LINQ → SQL).
         var randevular = await db.Randevular.AsNoTracking()
             .Where(r => r.BaslangicZamani >= aralikBasi && r.BaslangicZamani < aralikSonu)
-            .Where(r => r.Durum != RandevuDurumu.IptalEdildi && r.Durum != RandevuDurumu.Reddedildi)
+            .Where(r => r.Durum != RandevuDurumu.IptalEdildi && r.Durum != RandevuDurumu.Reddedildi && r.Durum != RandevuDurumu.ZamanAsimi)
             .Select(r => new { r.HizmetId, HizmetAdi = r.Hizmet!.Ad, r.Durum, r.Ucret })
             .ToListAsync();
 

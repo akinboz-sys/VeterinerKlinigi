@@ -1,0 +1,96 @@
+@{
+    ViewData["Title"] = "Hekimlerimiz";
+    var uzmanliklar = ViewBag.Uzmanliklar as List<string> ?? [];
+    var hizmetler = ViewBag.Hizmetler as List<Hizmet> ?? [];
+}
+
+<h1 class="h3 mb-1">Hekimlerimiz</h1>
+<p class="text-muted mb-4">Uzmanlık alanına, hizmete veya çalıştığı güne göre hekim arayın.</p>
+
+<form id="hekim-filtresi" class="row g-2 align-items-end mb-4">
+    <div class="col-sm-4">
+        <label for="uzmanlik" class="form-label small mb-1">Uzmanlık Alanı</label>
+        <select id="uzmanlik" class="form-select">
+            <option value="">Tümü</option>
+            @foreach (var u in uzmanliklar)
+            {
+                <option value="@u">@u</option>
+            }
+        </select>
+    </div>
+    <div class="col-sm-4">
+        <label for="hizmetId" class="form-label small mb-1">Hizmet</label>
+        <select id="hizmetId" class="form-select">
+            <option value="">Tümü</option>
+            @foreach (var h in hizmetler)
+            {
+                <option value="@h.Id">@h.Ad</option>
+            }
+        </select>
+    </div>
+    <div class="col-sm-4">
+        <label for="gun" class="form-label small mb-1">Çalıştığı Gün</label>
+        <select id="gun" class="form-select">
+            <option value="">Tümü</option>
+            @foreach (var gun in GunAdlari.HaftaninGunleri)
+            {
+                <option value="@gun">@gun.TurkceAd()</option>
+            }
+        </select>
+    </div>
+</form>
+
+<div id="hekim-listesi" class="row row-cols-1 row-cols-md-2 g-3">
+    <div class="col text-muted">Yükleniyor…</div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            var $liste = $("#hekim-listesi");
+
+            function hekimleriGetir() {
+                // Boş filtreler API'ye gönderilmez.
+                var filtre = {};
+                $.each(["uzmanlik", "hizmetId", "gun"], function (_, alan) {
+                    var deger = $("#" + alan).val();
+                    if (deger) filtre[alan] = deger;
+                });
+
+                $.getJSON("/api/veterinerler", filtre)
+                    .done(function (hekimler) {
+                        $liste.empty();
+                        if (hekimler.length === 0) {
+                            $liste.html('<div class="col text-muted">Bu filtrelere uyan hekim bulunamadı.</div>');
+                            return;
+                        }
+                        $.each(hekimler, function (_, h) {
+                            var $kart = $('<div class="card h-100 shadow-sm"><div class="card-body"></div></div>');
+                            var $govde = $kart.find(".card-body");
+                            $('<h2 class="h5 mb-1">').text((h.unvan ? h.unvan + " " : "") + h.adSoyad).appendTo($govde);
+
+                            var $uzm = $('<div class="mb-2">').appendTo($govde);
+                            $.each(h.uzmanliklar, function (_, u) {
+                                $('<span class="badge rounded-pill text-bg-success me-1">').text(u).appendTo($uzm);
+                            });
+
+                            $('<div class="small">').append("<strong>Hizmetler:</strong> ")
+                                .append(document.createTextNode(h.hizmetler.map(function (x) { return x.ad; }).join(", ") || "—"))
+                                .appendTo($govde);
+                            $('<div class="small text-muted">').append("<strong>Çalışma günleri:</strong> ")
+                                .append(document.createTextNode(h.calismaGunleri.join(", ") || "—"))
+                                .appendTo($govde);
+
+                            $('<div class="col">').append($kart).appendTo($liste);
+                        });
+                    })
+                    .fail(function (xhr) {
+                        $liste.html('<div class="col text-danger">Hekimler yüklenemedi (HTTP ' + xhr.status + ').</div>');
+                    });
+            }
+
+            $("#hekim-filtresi select").on("change", hekimleriGetir);
+            hekimleriGetir();
+        });
+    </script>
+}

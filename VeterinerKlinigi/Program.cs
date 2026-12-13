@@ -43,6 +43,7 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 builder.Services.AddScoped<EvcilHayvanServisi>();
 builder.Services.AddScoped<FotografServisi>();
 builder.Services.AddScoped<RandevuServisi>();
+builder.Services.AddHostedService<ZamanAsimiGorevi>(); // saati geçen onaysız talepleri kapatır
 
 // ---------------- MCP (Model Context Protocol) sunucusu ----------------
 // İstemci (ör. MCP Inspector) "Authorization: Bearer vk_..." başlığıyla bağlanır.

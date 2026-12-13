@@ -1,0 +1,111 @@
+@{
+    ViewData["Title"] = "Raporlar";
+    var bugun = DateTime.Today;
+    var ayBasi = new DateTime(bugun.Year, bugun.Month, 1);
+}
+
+<h2 class="h5 mb-1">Hizmet Türüne Göre Randevu Sayısı ve Ciro</h2>
+<p class="text-muted small mb-3">
+    Veriler REST API'den alınır: <code>GET /api/raporlar/hizmet-ciro</code>.
+    Randevu sayısına iptal edilen, reddedilen ve zaman aşımına uğrayan talepler dahil değildir; ciro yalnızca tamamlanan randevulardan hesaplanır.
+</p>
+
+<form id="rapor-formu" class="row g-2 align-items-end mb-3">
+    <div class="col-sm-4 col-md-3">
+        <label for="baslangic" class="form-label small mb-1">Başlangıç</label>
+        <input type="date" id="baslangic" class="form-control form-control-sm" value="@ayBasi.ToString("yyyy-MM-dd")" />
+    </div>
+    <div class="col-sm-4 col-md-3">
+        <label for="bitis" class="form-label small mb-1">Bitiş</label>
+        <input type="date" id="bitis" class="form-control form-control-sm" value="@ayBasi.AddMonths(1).AddDays(-1).ToString("yyyy-MM-dd")" />
+    </div>
+    <div class="col-sm-4 col-md-3">
+        <button type="submit" class="btn btn-sm btn-primary">Raporu Getir</button>
+    </div>
+</form>
+
+<div id="rapor-hata" class="alert alert-danger d-none"></div>
+
+<div class="row g-3 mb-3">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card"><div class="card-body py-2">
+            <div class="small text-muted">Toplam Randevu</div>
+            <div class="h4 mb-0" id="toplam-randevu">–</div>
+        </div></div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card"><div class="card-body py-2">
+            <div class="small text-muted">Toplam Ciro</div>
+            <div class="h4 mb-0 text-success" id="toplam-ciro">–</div>
+        </div></div>
+    </div>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>Hizmet</th>
+                <th class="text-end">Randevu Sayısı</th>
+                <th class="text-end">Tamamlanan</th>
+                <th class="text-end">Ciro</th>
+                <th style="width:30%">Ciro Payı</th>
+            </tr>
+        </thead>
+        <tbody id="rapor-satirlari">
+            <tr><td colspan="5" class="text-muted">Yükleniyor…</td></tr>
+        </tbody>
+    </table>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            var paraBirimi = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" });
+
+            function raporuGetir() {
+                $("#rapor-hata").addClass("d-none");
+                $("#rapor-satirlari").html('<tr><td colspan="5" class="text-muted">Yükleniyor…</td></tr>');
+
+                $.getJSON("/api/raporlar/hizmet-ciro", { baslangic: $("#baslangic").val(), bitis: $("#bitis").val() })
+                    .done(function (rapor) {
+                        $("#toplam-randevu").text(rapor.toplamRandevu);
+                        $("#toplam-ciro").text(paraBirimi.format(rapor.toplamCiro));
+
+                        var $govde = $("#rapor-satirlari").empty();
+                        if (rapor.hizmetler.length === 0) {
+                            $govde.html('<tr><td colspan="5" class="text-muted">Bu tarih aralığında randevu yok.</td></tr>');
+                            return;
+                        }
+
+                        $.each(rapor.hizmetler, function (_, h) {
+                            var pay = rapor.toplamCiro > 0 ? Math.round(h.ciro / rapor.toplamCiro * 100) : 0;
+                            $("<tr>")
+                                .append($("<td>").text(h.hizmetAdi))
+                                .append($('<td class="text-end">').text(h.randevuSayisi))
+                                .append($('<td class="text-end">').text(h.tamamlananSayisi))
+                                .append($('<td class="text-end">').text(paraBirimi.format(h.ciro)))
+                                .append($("<td>").append(
+                                    $('<div class="progress" role="progressbar">').append(
+                                        $('<div class="progress-bar bg-success">').css("width", pay + "%").text(pay > 0 ? "%" + pay : ""))))
+                                .appendTo($govde);
+                        });
+                    })
+                    .fail(function (xhr) {
+                        // API hata durumunda problem+json döner (ör. 400: bitiş başlangıçtan önce).
+                        var hata = xhr.responseJSON;
+                        $("#rapor-hata").removeClass("d-none")
+                            .text(hata && hata.detail ? hata.title + " " + hata.detail : "Rapor alınamadı (HTTP " + xhr.status + ").");
+                        $("#rapor-satirlari").empty();
+                        $("#toplam-randevu, #toplam-ciro").text("–");
+                    });
+            }
+
+            $("#rapor-formu").on("submit", function (e) {
+                e.preventDefault();
+                raporuGetir();
+            });
+            raporuGetir();
+        });
+    </script>
+}

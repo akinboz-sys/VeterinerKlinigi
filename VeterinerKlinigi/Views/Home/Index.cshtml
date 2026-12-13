@@ -63,7 +63,10 @@
     </div>
 
     <div class="col-lg-5">
-        <h2 class="h4 mb-3">Hekimlerimiz</h2>
+        <div class="d-flex justify-content-between align-items-baseline mb-3">
+            <h2 class="h4 mb-0">Hekimlerimiz</h2>
+            <a asp-controller="Hekimler" asp-action="Index" class="small">Tümü ve filtreler →</a>
+        </div>
         <div class="list-group">
             @foreach (var vet in Model.Veterinerler)
             {

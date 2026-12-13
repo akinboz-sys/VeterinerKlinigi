@@ -10,7 +10,7 @@
     var notBekleyen = Model.Where(r => r.Durum == RandevuDurumu.Onaylandi && r.BaslangicZamani <= simdi).ToList();
     var bugunku = Model.Where(r => r.BaslangicZamani.Date == bugun && r.Durum == RandevuDurumu.Onaylandi && r.BaslangicZamani > simdi).ToList();
     var yaklasan = Model.Where(r => r.Durum == RandevuDurumu.Onaylandi && r.BaslangicZamani.Date > bugun).ToList();
-    var gecmis = Model.Where(r => r.Durum is RandevuDurumu.Tamamlandi or RandevuDurumu.Reddedildi or RandevuDurumu.IptalEdildi
+    var gecmis = Model.Where(r => r.Durum is RandevuDurumu.Tamamlandi or RandevuDurumu.Reddedildi or RandevuDurumu.IptalEdildi or RandevuDurumu.ZamanAsimi
                                  || (r.Durum == RandevuDurumu.Bekliyor && r.BaslangicZamani <= simdi))
                       .OrderByDescending(r => r.BaslangicZamani).Take(20).ToList();
 }
