@@ -84,6 +84,19 @@
                                 @(r.Durum == RandevuDurumu.Tamamlandi ? "Notu Düzenle" : "Muayene Notu")
                             </a>
                         }
+                        @if (!veterinerPaneli)
+                        {
+                            <div class="dropdown d-inline">
+                                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Diğer</button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    @if ((r.Durum == RandevuDurumu.Bekliyor || r.Durum == RandevuDurumu.Onaylandi) && gelecekte)
+                                    {
+                                        <li><a class="dropdown-item" asp-action="Duzenle" asp-route-id="@r.Id">Düzenle (hekim / saat)</a></li>
+                                    }
+                                    <li><a class="dropdown-item text-danger" asp-action="Sil" asp-route-id="@r.Id">Sil</a></li>
+                                </ul>
+                            </div>
+                        }
                     </td>
                 </tr>
                 @if (!string.IsNullOrEmpty(r.MuayeneNotu))

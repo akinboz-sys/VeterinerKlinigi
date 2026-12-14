@@ -1,0 +1,30 @@
+@model Randevu
+@{
+    ViewData["Title"] = "Randevu Sil";
+}
+
+<div class="row">
+    <div class="col-lg-7">
+        <h2 class="h5 mb-3">Randevu Sil</h2>
+
+        <dl class="row border rounded p-3 mx-0">
+            <dt class="col-sm-4">Tarih / Saat</dt>
+            <dd class="col-sm-8">@Model.BaslangicZamani.ToString("d MMMM yyyy dddd, HH:mm") – @Model.BitisZamani.ToString("HH:mm")</dd>
+            <dt class="col-sm-4">Evcil Hayvan</dt>
+            <dd class="col-sm-8">@Model.EvcilHayvan?.Ad (sahibi: @Model.EvcilHayvan?.Sahip?.AdSoyad)</dd>
+            <dt class="col-sm-4">Hizmet / Hekim</dt>
+            <dd class="col-sm-8">@Model.Hizmet?.Ad – @Model.Veteriner?.TamAd</dd>
+            <dt class="col-sm-4">Durum</dt>
+            <dd class="col-sm-8 mb-0"><span class="badge @Model.Durum.RozetSinifi()">@Model.Durum.Ad()</span></dd>
+        </dl>
+
+        <div class="alert alert-danger">
+            Randevu kalıcı olarak silinecek@(string.IsNullOrEmpty(Model.MuayeneNotu) ? "" : " (muayene notu da silinir)").
+            Bu işlem geri alınamaz. Yalnızca hatalı girilmiş kayıtlar için kullanın; normal durumda iptal veya red tercih edilmelidir.
+        </div>
+        <form asp-action="Sil" asp-route-id="@Model.Id" method="post">
+            <button type="submit" class="btn btn-danger">Evet, Sil</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+        </form>
+    </div>
+</div>

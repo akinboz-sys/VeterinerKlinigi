@@ -132,7 +132,8 @@ public class VeterinerMcpAraclari(
         [Description("Hekim numarası (hizmetleri_listele veya uygun_saatler aracından).")] int veterinerId,
         [Description("Tarih, yyyy-MM-dd biçiminde.")] string tarih,
         [Description("Başlangıç saati, HH:mm biçiminde (ör. 10:30).")] string saat,
-        [Description("İsteğe bağlı: hekime iletilecek not (şikâyet vb.).")] string? not = null)
+        // Boş bırakılabilir; "string?" yerine "string" kullanılır ki şema tüm MCP istemcilerinde tek tipli olsun.
+        [Description("İsteğe bağlı: hekime iletilecek not (şikâyet vb.).")] string not = "")
     {
         var (hayvan, hata) = await HayvaniBulAsync(hayvanAdi);
         if (hayvan is null)

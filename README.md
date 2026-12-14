@@ -2,7 +2,7 @@
 
 - **Öğrenci No:** b191210030
 - **Adı Soyadı:** Akın Boz
-- **Ders Grubu:** _(doldurulacak)_
+- **Ders Grubu:** 1. Öğretim A Grubu
 - **GitHub:** https://github.com/akinboz-sys/VeterinerKlinigi
 
 Sakarya Üniversitesi — Web Programlama Dersi Proje Ödevi (2026-2027 Güz)
@@ -18,7 +18,7 @@ asistanının araç olarak çağırabileceği bir **MCP sunucusu** içerir.
 |-----|----------------|
 | **Üye** (hayvan sahibi) | Üye olur; evcil hayvanlarını (fotoğrafıyla) ve aşı kayıtlarını yönetir; boş saatleri görüp randevu alır, iptal eder; red nedenini ve muayene notunu görür; MCP erişim anahtarı oluşturur |
 | **Veteriner** | Yalnızca kendi randevularını görür; onaylar veya reddeder; saati gelen randevuya muayene notu girip randevuyu tamamlar |
-| **Admin** | Klinik bilgileri, hizmetler, uzmanlık alanları ve hekimler (hesap, uzmanlık, verdiği hizmetler, müsaitlik saatleri) için CRUD; tüm randevuları filtreleyip onaylar/reddeder; özet sayılar; hizmet türüne göre randevu ve ciro raporu |
+| **Admin** | Klinik bilgileri, hizmetler, uzmanlık alanları ve hekimler (hesap, uzmanlık, verdiği hizmetler, müsaitlik saatleri) için CRUD; tüm randevuları filtreleyip onaylar/reddeder, hekimini veya saatini değiştirir (aynı çakışma kurallarıyla) ve siler; özet sayılar; hizmet türüne göre randevu ve ciro raporu |
 | **Ziyaretçi** | Ana sayfada hizmetleri ve hekimleri görür; "Hekimlerimiz" sayfasında hekimleri uzmanlık, hizmet ve çalışma gününe göre filtreler |
 
 ### Randevu kuralları
@@ -385,4 +385,20 @@ kimlik doğrulama: [`VeterinerKlinigi/Mcp/McpAnahtarDogrulayici.cs`](VeterinerKl
 }
 ```
 
-_MCP Inspector ekran görüntüsü eklenecektir._
+#### MCP istemcisinden (MCP Inspector) çağrılar
+
+Uygulamanın `/mcp` ucuna MCP Inspector ile `Authorization: Bearer <üye anahtarı>` başlığıyla bağlanıldı; 5 araç listelendi ve çağrıldı.
+
+**`asi_takvimi` — "Pamuk'un bir sonraki aşısı ne zaman?"** (sıradaki aşı: Karma Aşı, 106 gün sonra; Kuduz gecikmiş)
+
+![MCP Inspector – asi_takvimi](docs/ekran-goruntuleri/13-mcp-inspector-asi-takvimi.png)
+
+**`randevu_olustur` — veri yazan araç:** girdiler ve sonuç (randevu "Bekliyor" durumunda oluştu)
+
+| Girdiler | Sonuç |
+|---|---|
+| ![randevu_olustur girdileri](docs/ekran-goruntuleri/14-mcp-inspector-randevu-olustur-girdi.png) | ![randevu_olustur sonucu](docs/ekran-goruntuleri/15-mcp-inspector-randevu-olustur-sonuc.png) |
+
+**`randevu_olustur` — çakışan saat:** randevu oluşmaz, nedeni açıklanır (_"Uzm. Vet. Hekim Can Kaya 11:00–11:15 arasında başka bir randevuda. 'Genel Muayene' 30 dakika sürdüğü için…"_)
+
+![randevu_olustur çakışma](docs/ekran-goruntuleri/16-mcp-inspector-randevu-cakisma.png)

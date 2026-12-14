@@ -1,0 +1,59 @@
+@model RandevuDuzenleViewModel
+@{
+    ViewData["Title"] = "Randevu Düzenle";
+    var r = Model.Randevu;
+}
+
+<div class="row">
+    <div class="col-lg-8">
+        <h2 class="h5 mb-3">Randevu Düzenle</h2>
+
+        <dl class="row border rounded p-3 mx-0 small">
+            <dt class="col-sm-3">Evcil Hayvan</dt>
+            <dd class="col-sm-9">@r.EvcilHayvan?.Ad (sahibi: @r.EvcilHayvan?.Sahip?.AdSoyad)</dd>
+            <dt class="col-sm-3">Hizmet</dt>
+            <dd class="col-sm-9">@r.Hizmet?.Ad – @r.SureDakika dk, @r.Ucret.ToString("C")</dd>
+            <dt class="col-sm-3">Durum</dt>
+            <dd class="col-sm-9 mb-0"><span class="badge @r.Durum.RozetSinifi()">@r.Durum.Ad()</span></dd>
+        </dl>
+
+        <form asp-action="Duzenle" asp-route-id="@r.Id" method="post">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            <div class="mb-3">
+                <label asp-for="VeterinerId" class="form-label"></label>
+                <select asp-for="VeterinerId" class="form-select"
+                        asp-items="@(new SelectList(Model.Veterinerler, "Id", "TamAd"))"></select>
+                <div class="form-text">Yalnızca "@r.Hizmet?.Ad" hizmetini veren hekimler listelenir.</div>
+                <span asp-validation-for="VeterinerId" class="text-danger small"></span>
+            </div>
+
+            <div class="row">
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="Tarih" class="form-label"></label>
+                    <input asp-for="Tarih" class="form-control" />
+                    <span asp-validation-for="Tarih" class="text-danger small"></span>
+                </div>
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="Saat" class="form-label"></label>
+                    <input asp-for="Saat" class="form-control" step="900" />
+                    <span asp-validation-for="Saat" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label asp-for="SahipNotu" class="form-label"></label>
+                <textarea asp-for="SahipNotu" class="form-control" rows="2"></textarea>
+                <span asp-validation-for="SahipNotu" class="text-danger small"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+            <div class="form-text mt-2">Yeni saat, randevu oluşturmadaki kurallarla kontrol edilir (müsaitlik, hizmet süresi, çakışma).</div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
