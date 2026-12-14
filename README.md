@@ -11,7 +11,7 @@ Sakarya Üniversitesi — Web Programlama Dersi Proje Ödevi (2026-2027 Güz)
 
 Bu proje, ASP.NET Core MVC ile geliştirilmiş bir **Veteriner Kliniği Randevu ve Hasta Takip Sistemi**dir.
 Kliniğin sunduğu hizmetleri, veteriner hekimlerin uzmanlık alanlarını ve çalışma saatlerini, evcil hayvanların
-aşı ve muayene geçmişini ve hayvan sahiplerinin randevularını yönetir. Ayrıca bir **REST API** ve bir yapay zekâ
+aşı ve muayene geçmişni ve hayvan sahiplerinin randevularını yönetir. Ayrıca bir **REST API** ve bir yapay zekâ
 asistanının araç olarak çağırabileceği bir **MCP sunucusu** içerir.
 
 | Rol | Yapabildikleri |
@@ -23,7 +23,7 @@ asistanının araç olarak çağırabileceği bir **MCP sunucusu** içerir.
 
 ### Randevu kuralları
 
-Randevu **"Bekliyor"** durumunda oluşur; hekim veya admin onaylar ya da (neden yazarak) reddeder. Bir saat ancak şu
+Randevu **"Bekliyor"** durumunda oluşur; hekim veya admin onaylar yada (neden yazarak) reddeder. Bir saat ancak şu
 koşulların hepsi sağlanırsa uygundur (`Services/RandevuServisi.cs`):
 
 1. Hekim seçilen hizmeti veriyordur ve hizmet aktiftir.
@@ -207,7 +207,7 @@ erDiagram
 - **Rol bazlı yetki:** `[Authorize(Roles = ...)]` — Admin paneli yalnızca Admin, veteriner paneli yalnızca Veteriner,
   evcil hayvan/randevu sayfaları yalnızca Üye rolüne açıktır. Yetkisiz kullanıcı "Erişim Engellendi" sayfasını görür.
 - **Kayıt düzeyinde yetki:** Servisler her sorguyu giriş yapan kullanıcının id'si ile filtreler. Bir üye adres çubuğunda
-  id değiştirerek başka bir üyenin hayvanını, aşı kaydını veya randevusunu açamaz (404 döner). Hekim de yalnızca kendi
+  id değiştirerek başka bir üyenin hayvanını, aşı kaydını veya randevusunu açamaz (404 döner). Hekimde yalnızca kendi
   randevularını onaylayabilir.
 - **Doğrulama:** Hem sunucu (DataAnnotations, `IValidatableObject`, servis kuralları) hem istemci tarafında (jQuery
   Validation, Türkçe mesajlar) yapılır. Ör. kapanış saati açılıştan sonra olmalı, sonraki aşı dozu yapılış tarihinden
@@ -324,13 +324,13 @@ HTTP/1.1 200 OK
 }
 ```
 
-Randevu sayısına iptal edilen ve reddedilen randevular dahil edilmez; ciro yalnızca tamamlanan randevulardan hesaplanır.
+İptal edilen, reddedilen veya zaman aşımına uğrayan randevular toplam sayıya dahil edilmez. Ciro yanlızca tamamlanan randevulardan hesaplanır.
 
 ### MCP Sunucusu (Model Context Protocol)
 
 Uygulama, MCP destekleyen bir asistanın / istemcinin araç olarak çağırabileceği bir MCP sunucusu içerir
 (resmî `ModelContextProtocol.AspNetCore` paketi). Böylece hayvan sahibi "Pamuk'un bir sonraki aşısı ne zaman?"
-diye sorduğunda cevap doğrudan bu uygulamadan alınır.
+diye sorduğunda cevep doğrudan bu uygulamadan alınır.
 
 - **Adres:** `http://localhost:5026/mcp` · **Bağlantı türü:** Streamable HTTP (durumsuz)
 - **Yetkilendirme:** `Authorization: Bearer <erişim anahtarı>`. Üye, anahtarını sitede **MCP Erişimi** sayfasından oluşturur
